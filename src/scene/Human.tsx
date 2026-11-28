@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { CatmullRomCurve3, Group, MeshStandardMaterial, Vector2, Vector3 } from 'three'
+import { HUMAN_HEIGHT } from '../core/focus'
+import { useScaledTransform } from '../core/useScaledTransform'
+import { smoothstep } from '../core/scaleMath'
+import { HAND_LENGTH, HAND_POSITION, HIKER_YAW } from '../data/hikerPose'
+
+type Point = [number, number, number]
+const origin = [0, 0, 0] as const
+const palette = {
+  coat: '#bc552b', yoke: '#df8451', seam: '#712f20', trousers: '#36494a',
+  leather: '#47372e', sole: '#242e30', skin: '#b67754', hair: '#392c26',
+  pack: '#586c56', strap: '#33473e', brass: '#d3a356',
+}
+
+// Connected volumes, shaped in metres. The parent normalizes the model once.
+function Volume({ at, scale, mat, tilt = 0, name }: {
+  at: Point; scale: Point; mat: MeshStandardMaterial; tilt?: number; name?: string
+}) {
+  return <mesh name={name} position={at} scale={scale} rotation-z={tilt} material={mat} renderOrder={3}>
+    <sphereGeometry args={[1, 24, 16]} />
+  </mesh>
+}
+function Sleeve({ at, length, top, bottom, mat, bend = 0, lean = 0 }: {
+  at: Point; length: number; top: number; bottom: number; mat: MeshStandardMaterial; bend?: number; lean?: number
+}) {
+  return <mesh position={at} rotation={[lean, 0, bend]} material={mat} renderOrder={3}>
+    <cylinderGeometry args={[top, bottom, length, 24]} />
+  </mesh>
+}
+const jacket = [
+  [.135,.83],[.163,.86],[.164,.93],[.14,1.01],[.153,1.12],[.19,1.26],
+  [.192,1.30],[.165,1.34],[.09,1.375],[.072,1.38],
+].map(([r,h])=>new Vector2(r,h))
+
+function seam(points: Point[]) {
+  return new CatmullRomCurve3(points.map(([x,y,z]) => new Vector3(x,y,z)))
+}
+const zipper = seam([[0,.855,.115],[0,.93,.119],[0,1.01,.103],[0,1.12,.111],[0,1.26,.138],[0,1.32,.127],[0,1.37,.07]])
+const mouth = seam([[-.026,1.472,.094],[0,1.468,.099],[.024,1.472,.094]])
+const pockets = [-1,1].map(s => seam([[s*.113,.956,.088],[s*.088,.988,.09],[s*.064,1.017,.094]]))
+const straps = [-1,1].map(s => seam([[s*.122,.98,.053],[s*.129,1.12,.075],[s*.119,1.28,.107],[s*.118,1.352,.032],[s*.119,1.347,-.08],[s*.128,1.24,-.157]]))
+function Cord({ path, radius, mat }: { path: CatmullRomCurve3; radius: number; mat: MeshStandardMaterial }) {
+  return <mesh material={mat} renderOrder={3}><tubeGeometry args={[path,18,radius,8,false]} /></mesh>
+}
+
+export function Human() {
+  const group = useRef<Group>(null)
+  const hand = useRef<Group>(null)
+  const m = useMemo(() => {
+    const material = (color: string) => new MeshStandardMaterial({color, roughness: .82, transparent: true})
+    return {
+      coat: material(palette.coat), yoke: material(palette.yoke), seam: material(palette.seam),
+      trousers: material(palette.trousers), leather: material(palette.leather), sole: material(palette.sole),
+      skin: material(palette.skin), hair: material(palette.hair), pack: material(palette.pack),
+      strap: material(palette.strap), brass: material(palette.brass),
+    }
+  }, [])
+  const materials = useMemo(() => Object.values(m), [m])
+  const handMaterials = useMemo(() => [
+    new MeshStandardMaterial({ color: palette.skin, roughness: .8, transparent: true }),
+    new MeshStandardMaterial({ color: palette.seam, roughness: .82, transparent: true }),
+  ] as const, [])
+  useEffect(() => () => materials.forEach(material => material.dispose()), [materials])
+  useEffect(() => () => handMaterials.forEach(material => material.dispose()), [handMaterials])
+  // Leave the frame early on the way down: a giant translucent boot would hang over the coin.
+  useScaledTransform(group, materials, origin, HUMAN_HEIGHT, L => smoothstep((L + .82) / .52))
+  useScaledTransform(hand, handMaterials, HAND_POSITION, HAND_LENGTH, L => smoothstep((L + 1.25) / .48))
+  const [skin, cuff] = handMaterials
+  return <><group ref={group} name="Humain">
+    <group scale={1 / HUMAN_HEIGHT} rotation-y={HIKER_YAW}>
+      {[-1,1].map((sign, index) => {
+        const z = sign*.045
+        return <group key={sign}>
+          <Volume at={[sign*.102,.044,z+.038]} scale={[.061,.042,.112]} mat={m.sole} name="Semelle" />
+          <Volume at={[sign*.102,.088,z+.035]} scale={[.059,.057,.106]} mat={m.leather} />
+          <Sleeve at={[sign*.101,.129,z]} length={.065} top={.054} bottom={.059} mat={m.leather}/>
+          <Volume at={[sign*.102,.128,z+.052]} scale={[.044,.014,.032]} mat={m.brass} />
+          <Sleeve at={[sign*.10,.295,z]} length={.40} top={.065} bottom={.047} mat={m.trousers} bend={sign*.018}/>
+          <Volume at={[sign*.097,.486,z]} scale={[.067,.073,.068]} mat={m.trousers} />
+          <Sleeve at={[sign*.082,.674,z*.55]} length={.388} top={.087} bottom={.064} mat={m.trousers} bend={-sign*.065} lean={-sign*.10}/>
+          <Volume at={[sign*.168,1.284,.004]} scale={[.089,.085,.088]} mat={m.yoke} />
+          <Sleeve at={[sign*.209,1.184,.018]} length={.22} top={.078} bottom={.060} mat={m.coat} bend={sign*.24} />
+          <Volume at={[sign*.235,1.077,.025]} scale={[.063,.065,.063]} mat={m.coat} />
+          <Sleeve at={[sign*.237,.987,.054]} length={.206} top={.059} bottom={.044} mat={m.coat} lean={-.28} />
+          {sign < 0 && <Volume at={[sign*.236,.845,.084]} scale={[.043,.073,.037]} mat={m.skin} />}
+          <Cord path={straps[index]!} radius={.017} mat={m.strap} />
+          <Volume at={[sign*.13,1.112,.079]} scale={[.023,.016,.012]} mat={m.brass} />
+          <Cord path={pockets[index]!} radius={.005} mat={m.seam} />
+          <Volume at={[sign*.042,1.524,.092]} scale={[.014,.006,.006]} mat={m.hair} />
+          <Volume at={[sign*.04,1.539,.089]} scale={[.021,.006,.008]} mat={m.hair} tilt={sign*.12} />
+          <Volume at={[sign*.096,1.505,-.003]} scale={[.020,.031,.019]} mat={m.skin} />
+        </group>
+      })}
+      <Volume at={[0,.84,0]} scale={[.156,.095,.105]} mat={m.trousers} />
+      <mesh material={m.coat} scale={[1,1,.71]} renderOrder={3}><latheGeometry args={[jacket,48]} /></mesh>
+      <Cord path={zipper} radius={.004} mat={m.seam} />
+      <Volume at={[.006,1.314,.13]} scale={[.008,.016,.005]} mat={m.brass} />
+      <Sleeve at={[0,1.425,0]} length={.126} top={.056} bottom={.066} mat={m.skin} />
+      <Volume at={[0,1.372,.007]} scale={[.091,.046,.082]} mat={m.seam} />
+      <Volume at={[0,1.526,-.012]} scale={[.101,.125,.098]} mat={m.hair} />
+      <Volume at={[0,1.510,.016]} scale={[.094,.113,.089]} mat={m.skin} />
+      <Volume at={[0,1.505,.103]} scale={[.015,.023,.017]} mat={m.skin} />
+      <Cord path={mouth} radius={.0028} mat={m.leather} />
+      <Volume at={[0,1.599,.024]} scale={[.144,.015,.146]} mat={m.leather} tilt={-.038} />
+      <Volume at={[0,1.621,-.009]} scale={[.105,.079,.106]} mat={m.pack} />
+      <Sleeve at={[0,1.611,-.006]} length={.022} top={.103} bottom={.105} mat={m.strap} />
+      <Volume at={[0,1.14,-.134]} scale={[.163,.243,.105]} mat={m.pack} />
+      <Volume at={[0,1.234,-.194]} scale={[.149,.092,.064]} mat={m.strap} />
+      <Sleeve at={[0,1.356,-.114]} length={.34} top={.051} bottom={.051} mat={m.brass} bend={Math.PI/2}/>
+    </group>
+  </group>
+  <group ref={hand} rotation-y={HIKER_YAW} name="Main du randonneur">
+    <Volume at={[0,.082,.045]} scale={[.213,.344,.160]} mat={skin} tilt={-.07} />
+    <Volume at={[-.156,.038,.210]} scale={[.080,.196,.101]} mat={skin} tilt={-.53} />
+    {[.12, .004, -.112, -.219].map((y, i) => <group key={y}>
+      <Volume at={[.162,y,.127]} scale={[.119,.067,.133]} mat={skin} tilt={.33} />
+      <Volume at={[.218,y+.022,.233]} scale={[.088-i*.005,.061-i*.005,.077]} mat={skin} tilt={.29} />
+    </group>)}
+    <Volume at={[0,.354,-.015]} scale={[.165,.146,.122]} mat={skin} />
+    <Sleeve at={[0,.595,-.067]} length={.39} top={.227} bottom={.165} mat={cuff} lean={-.28} />
+  </group></>
+}
