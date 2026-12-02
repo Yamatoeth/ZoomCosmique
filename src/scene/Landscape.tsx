@@ -89,12 +89,12 @@ export function Landscape({ comparisonOpacity }: { comparisonOpacity: RefObject<
     }
   })
   return <>
-    <mesh name="Ciel" ref={sky} scale={1000} renderOrder={-10} frustumCulled={false}>
+    <mesh name="Sky" ref={sky} scale={1000} renderOrder={-10} frustumCulled={false}>
       <sphereGeometry args={[1, 40, 24]} />
       <skySurface ref={skyMat} side={BackSide} depthWrite={false} />
     </mesh>
     <Earth comparisonOpacity={comparisonOpacity} />
-    <mesh name="Sol" ref={ground} rotation-x={-Math.PI / 2} renderOrder={2}>
+    <mesh name="Ground" ref={ground} rotation-x={-Math.PI / 2} renderOrder={2}>
       <circleGeometry args={[1, 128]} />
       <groundSurface ref={groundMat} transparent depthWrite={false} />
     </mesh>

@@ -20,12 +20,13 @@ export function Intro({ onStart }: { onStart: () => void }) {
     start(false)
   }}>
     <div className="intro-panel">
-      <h2 id="intro-title">De la longueur de Planck<br />à l’univers observable</h2>
-      <p>Faites défiler ou pincez pour changer d’échelle. Comparez des objets du quotidien, explorez les planètes et retrouvez les positions mesurées de milliers d’étoiles et de galaxies.</p>
+      <h2 id="intro-title">From the Planck length<br />to the observable universe</h2>
+      <p>Scroll or pinch to change scale. Compare everyday objects, explore the planets, and find thousands of stars and galaxies at their observed positions.</p>
       <div className="intro-actions">
-        <button type="button" className="mode primary" onClick={() => start(false)} autoFocus>Commencer</button>
-        <button type="button" className="mode" onClick={() => start(true)}>Visite guidée <span aria-hidden="true">▶</span></button>
+        <button type="button" className="mode primary" onClick={() => start(false)} autoFocus>Start exploring</button>
+        <button type="button" className="mode" onClick={() => start(true)}>Guided tour <span aria-hidden="true">▶</span></button>
       </div>
+      <a className="intro-guide" href={`${import.meta.env.BASE_URL}guide/`}>Read the field guide</a>
     </div>
   </dialog>
 }

@@ -281,7 +281,7 @@ const Background = shaderMaterial({ uFade: 0 }, worldVertex, /* glsl */ `
 export function microwaveSphere() {
   const material = new Background({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide })
   const mesh = new Mesh(new SphereGeometry(1, 96, 64), material)
-  mesh.name = 'Fond diffus cosmologique'
+  mesh.name = 'Cosmic microwave background'
   mesh.renderOrder = 16
   mesh.frustumCulled = false
   return mesh

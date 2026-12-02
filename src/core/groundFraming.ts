@@ -18,7 +18,7 @@ export const dinosaurComparison = (L: number) => smoothstep((L - .95) / .15) * (
  * aim point glides continuously and nearby sizes share the shot. The fixed arc
  * around Earth is framed together as the view leaves the globe.
  */
-/** An object visited with « Y aller »: its world position (metres), size and weight in the frame. */
+/** An object visited with “Go to object”: its world position (metres), size and weight in the frame. */
 export interface FramedVisit { position: Vector3; sizeMeters: number; weight: number }
 
 export class GroundFrame {

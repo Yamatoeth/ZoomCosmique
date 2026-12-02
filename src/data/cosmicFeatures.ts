@@ -1,6 +1,7 @@
 import { clusters, featuredGalaxies, LY, type SkyObject } from './cosmos'
 import { nebulae } from './deepSky'
 import type { CatalogPhoto } from './observationPhotos'
+import { cosmicDistances } from '../core/cosmology'
 
 export type FeatureFamily = 'stellar-remnant' | 'active-galaxy' | 'galaxy-cluster-lens'
 type FeatureModel = 'white-dwarf' | 'pulsar' | 'jet' | 'quasar' | 'cluster' | 'lens'
@@ -12,6 +13,7 @@ export interface CosmicFeature {
   model: FeatureModel
   designations: readonly string[]
   location: Pick<SkyObject, 'ra' | 'dec' | 'distance'>
+  redshift?: number
   sizeMeters: number
   caption: string
   measure: string
@@ -25,88 +27,91 @@ export const cosmicFeatures: readonly CosmicFeature[] = [
     id: 'sirius-b', name: 'Sirius B', family: 'stellar-remnant', model: 'white-dwarf',
     designations: ['Sirius B', 'WD 0642−166'],
     location: { ra: 101.287, dec: -16.716, distance: 8.6 },
-    sizeMeters: 12_000_000, caption: 'Naine blanche', measure: 'Diamètre approximatif',
-    fact: 'Sirius B est le cœur restant d’une étoile qui a perdu ses couches externes. À peine plus petite que la Terre, cette naine blanche a une masse proche de celle du Soleil. Sa compagne Sirius A domine la photo.',
-    source: { title: 'Mesures de Sirius B · ESA/Hubble', url: 'https://esahubble.org/news/heic0516/' },
+    sizeMeters: 12_000_000, caption: "White dwarf", measure: "Approximate diameter",
+    fact: "Sirius B is the core left behind by a star that shed its outer layers. Slightly smaller than Earth, this white dwarf has a mass close to that of the Sun. Its companion Sirius A dominates the photo.",
+    source: { title: "Sirius B measurements · ESA/Hubble", url: 'https://esahubble.org/news/heic0516/' },
     photo: {
       url: 'https://esahubble.org/images/heic0516a/',
       credit: 'NASA, ESA, H. Bond (STScI), and M. Barstow (University of Leicester)',
-      alt: 'Sirius B, petit point en bas à gauche de Sirius A, très brillante',
+      alt: "Sirius B, the small dot below and left of the much brighter Sirius A",
     },
   },
   {
-    id: 'pulsar-crabe', name: 'Pulsar du Crabe', family: 'stellar-remnant', model: 'pulsar',
+    id: 'pulsar-crabe', name: "Crab Pulsar", family: 'stellar-remnant', model: 'pulsar',
     designations: ['PSR B0531+21', 'PSR J0534+2200'],
     location: { ...nebulae.find(n => n.id === 'crabe')!, ra: 83.6332, dec: 22.0145 },
-    sizeMeters: 20_000, caption: 'Étoile à neutrons', measure: 'Diamètre indicatif',
-    fact: 'Au cœur de la nébuleuse du Crabe, cette étoile à neutrons tourne environ 30 fois par seconde. Ses faisceaux produisent des impulsions régulières à chaque passage dans notre direction. Le diamètre affiché est un ordre de grandeur pour une étoile à neutrons.',
-    source: { title: 'Le pulsar du Crabe · NASA', url: 'https://science.nasa.gov/missions/hubble/the-crab-nebula/' },
+    sizeMeters: 20_000, caption: "Neutron star", measure: "Approximate diameter",
+    fact: "At the heart of the Crab Nebula, this neutron star spins about 30 times per second. Its beams produce regular pulses each time they sweep past Earth. The displayed diameter gives the approximate scale of a neutron star.",
+    source: { title: "The Crab Pulsar · NASA", url: 'https://science.nasa.gov/missions/hubble/the-crab-nebula/' },
     photo: {
       url: 'https://esahubble.org/images/heic1614a/', credit: 'ESA/Hubble & NASA',
-      note: 'Hubble observe le milieu autour du pulsar',
-      alt: 'Le pulsar du Crabe apparaît comme un point au milieu d’ondes lumineuses',
+      note: "Hubble observation of the region around the pulsar",
+      alt: "The Crab Pulsar appears as a point surrounded by ripples of light",
     },
   },
   {
-    id: 'jet-m87', name: 'Jet de M87', family: 'active-galaxy', model: 'jet',
+    id: 'jet-m87', name: "M87 jet", family: 'active-galaxy', model: 'jet',
     designations: ['Jet de M87', 'Jet de Messier 87'],
     location: featuredGalaxies.find(g => g.id === 'galaxie-m87')!,
-    sizeMeters: 5_000 * LY, caption: 'Jet galactique', measure: 'Longueur visible',
-    fact: 'Le noyau actif de la galaxie M87 produit un jet de particules qui se déplacent à une vitesse proche de celle de la lumière. En lumière visible, Hubble en observe environ 5 000 années-lumière.',
-    source: { title: 'Observations du jet · ESA/Hubble', url: 'https://esahubble.org/images/opo1332a/' },
+    sizeMeters: 5_000 * LY, caption: "Galactic jet", measure: "Visible length",
+    fact: "The active nucleus of M87 produces a jet of particles moving at nearly the speed of light. Hubble sees about 5,000 light-years of the jet in visible light.",
+    source: { title: "Jet observations · ESA/Hubble", url: 'https://esahubble.org/images/opo1332a/' },
     photo: {
       url: 'https://esahubble.org/images/opo1332a/',
       credit: 'NASA, ESA, E. Meyer, W. Sparks, J. Biretta, J. Anderson, S.T. Sohn, and R. van der Marel (STScI), C. Norman (Johns Hopkins University), and M. Nakamura (Academia Sinica)',
-      alt: 'Série de vues de Hubble montrant des nœuds brillants le long du jet de M87',
+      alt: "Hubble images showing bright knots along the M87 jet",
     },
   },
   {
     id: 'quasar-3c273', name: 'Quasar 3C 273', family: 'active-galaxy', model: 'quasar',
     designations: ['3C 273', 'PG 1226+023'],
-    location: { ra: 187.278, dec: 2.0524, distance: 2.5e9 },
-    sizeMeters: 200_000 * LY, caption: 'Noyau galactique actif', measure: 'Longueur indicative du jet',
-    fact: 'Un quasar est le noyau très lumineux d’une galaxie. La matière qui tombe vers son trou noir supermassif chauffe et rayonne. Sur l’image de Hubble, le noyau de 3C 273 apparaît comme un point brillant, avec un jet visible sur le côté. La scène est cadrée à l’échelle du jet.',
+    redshift: .158,
+    location: { ra: 187.278, dec: 2.0524, distance: cosmicDistances(.158).distanceLy },
+    sizeMeters: 200_000 * LY, caption: "Active galactic nucleus", measure: "Approximate jet length",
+    fact: "A quasar is the extremely bright nucleus of a galaxy. Matter falling toward its supermassive black hole heats up and emits radiation. Hubble shows the nucleus of 3C 273 as a bright point with a jet to one side. The scene is framed at the scale of the jet.",
     source: { title: 'Quasar 3C 273 · ESA/Hubble', url: 'https://esahubble.org/images/potw1346a/' },
     photo: {
       url: 'https://esahubble.org/images/potw1346a/', credit: 'ESA/Hubble & NASA',
-      alt: 'Noyau lumineux du quasar 3C 273 accompagné d’une traînée brillante',
+      alt: "Bright nucleus of quasar 3C 273 with a luminous streak",
     },
   },
   {
-    id: 'vierge', name: 'Amas de la Vierge', family: 'galaxy-cluster-lens', model: 'cluster',
+    id: 'vierge', name: "Virgo Cluster", family: 'galaxy-cluster-lens', model: 'cluster',
     designations: ['Virgo Cluster', 'Amas de Virgo'],
     location: clusters.find(c => c.id === 'vierge')!,
-    sizeMeters: 14e6 * LY, caption: 'Amas de galaxies', measure: 'Étendue illustrée',
-    fact: 'L’amas de la Vierge rassemble plus d’un millier de galaxies. M87 est l’une des plus massives. Le modèle montre la répartition d’un amas à cette échelle.',
-    source: { title: 'L’amas de la Vierge · ESO', url: 'https://www.eso.org/public/images/eso0919c/' },
+    sizeMeters: 14e6 * LY, caption: "Galaxy cluster", measure: "Illustrated extent",
+    fact: "The Virgo Cluster contains more than a thousand galaxies. M87 is one of its most massive members. The model shows how galaxies are distributed in a cluster at this scale.",
+    source: { title: "The Virgo Cluster · ESO", url: 'https://www.eso.org/public/images/eso0919c/' },
     photo: {
       url: 'https://www.eso.org/public/images/eso0919c/', credit: 'ESO/Digitized Sky Survey 2',
-      alt: 'Vue à grand champ de l’amas de la Vierge montrant de nombreuses galaxies',
+      alt: "Wide-field view of the Virgo Cluster showing many galaxies",
     },
   },
   {
-    id: 'pandore', name: 'Amas de Pandore', family: 'galaxy-cluster-lens', model: 'cluster',
+    id: 'pandore', name: "Pandora’s Cluster", family: 'galaxy-cluster-lens', model: 'cluster',
     designations: ['Abell 2744', 'Pandora’s Cluster'],
-    location: { ra: 3.589, dec: -30.399, distance: 3.5e9 },
-    sizeMeters: 6e6 * LY, caption: 'Amas de galaxies et lentille gravitationnelle', measure: 'Étendue illustrée',
-    fact: 'Plusieurs amas de galaxies se rejoignent dans Abell 2744. Leur masse dévie la lumière des galaxies situées derrière eux. Sur l’image infrarouge de Webb, certaines de ces galaxies lointaines apparaissent étirées en arcs.',
-    source: { title: 'Observations de Webb · ESA/Webb', url: 'https://esawebb.org/news/weic2305/' },
+    redshift: .308,
+    location: { ra: 3.589, dec: -30.399, distance: cosmicDistances(.308).distanceLy },
+    sizeMeters: 6e6 * LY, caption: "Galaxy cluster and gravitational lens", measure: "Illustrated extent",
+    fact: "Several galaxy clusters are merging in Abell 2744. Their mass bends light from galaxies behind them. In Webb’s infrared image, some of these distant galaxies appear stretched into arcs.",
+    source: { title: "Webb observations · ESA/Webb", url: 'https://esawebb.org/news/weic2305/' },
     photo: {
       url: 'https://esawebb.org/images/weic2305a/',
       credit: 'NASA, ESA, CSA, I. Labbe (Swinburne University of Technology), R. Bezanson (University of Pittsburgh), A. Pagan (STScI)',
-      alt: 'Galaxies de l’amas de Pandore et arcs d’images de galaxies lointaines',
+      alt: "Galaxies in Pandora’s Cluster and arcs caused by more distant galaxies",
     },
   },
   {
-    id: 'fer-a-cheval', name: 'Fer à cheval cosmique', family: 'galaxy-cluster-lens', model: 'lens',
+    id: 'fer-a-cheval', name: "Cosmic Horseshoe", family: 'galaxy-cluster-lens', model: 'lens',
     designations: ['Cosmic Horseshoe', 'LRG 3-757'],
-    location: { ra: 177.138, dec: 19.501, distance: 4.5e9 },
-    sizeMeters: 180_000 * LY, caption: 'Lentille gravitationnelle', measure: 'Échelle du schéma',
-    fact: 'La galaxie orange au premier plan dévie la lumière d’une galaxie bleue beaucoup plus lointaine. Depuis la Terre, l’alignement forme presque un anneau d’Einstein d’environ 10 secondes d’arc. Le schéma reproduit cette vue apparente.',
-    source: { title: 'Découverte du Fer à cheval cosmique', url: 'https://arxiv.org/abs/0706.2326' },
+    redshift: .444,
+    location: { ra: 177.138, dec: 19.501, distance: cosmicDistances(.444).distanceLy },
+    sizeMeters: 180_000 * LY, caption: "Gravitational lens", measure: "Diagram scale",
+    fact: "The orange foreground galaxy bends light from a much more distant blue galaxy. From Earth, the alignment forms an almost complete Einstein ring about 10 arcseconds across. The displayed values refer to the foreground galaxy.",
+    source: { title: "Discovery of the Cosmic Horseshoe", url: 'https://arxiv.org/abs/0706.2326' },
     photo: {
       url: 'https://esahubble.org/images/potw1151a/', credit: 'ESA/Hubble & NASA',
-      alt: 'Arc bleu presque fermé autour de la galaxie rouge qui sert de lentille',
+      alt: "Nearly complete blue arc surrounding the red galaxy acting as a lens",
     },
   },
 ]

@@ -1,5 +1,5 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren, type RefObject } from 'react'
 import { PerformanceMonitor, Preload } from '@react-three/drei'
 import { useReducedMotion } from '../core/useReducedMotion'
 import { Effects } from './Effects'
@@ -17,6 +17,7 @@ import { OrbitalLayer } from './space/OrbitalLayer'
 import { SmallBodyModels } from './space/SmallBodyModels'
 import { CosmicLayer } from './cosmic/CosmicLayer'
 import { DeepSkyLayer } from './cosmic/DeepSkyLayer'
+import { SurveyLayer } from './cosmic/SurveyLayer'
 
 type Labels = { labels: RefObject<HTMLDivElement>; orbitLabels: RefObject<HTMLDivElement>; cosmicLabels: RefObject<HTMLDivElement> }
 
@@ -27,7 +28,7 @@ function Exploration({ labels, orbitLabels, cosmicLabels }: Labels) {
   const scene = useThree(s => s.scene)
   useLayoutEffect(() => {
     if (!import.meta.env.DEV) return
-    const hiker = scene.getObjectByName('Humain')
+    const hiker = scene.getObjectByName('Human')
     if (hiker) verifyGroundClearance(subjects, hiker)
   }, [scene, subjects])
   useEffect(() => () => disposeSubjects(subjects), [subjects])
@@ -42,6 +43,7 @@ function Exploration({ labels, orbitLabels, cosmicLabels }: Labels) {
     <OrbitalLayer labels={orbitLabels} />
     <SmallBodyModels />
     <CosmicLayer labels={cosmicLabels} />
+    <SurveyLayer />
     <DeepSkyLayer />
     <Effects reducedMotion={reducedMotion} />
     <Preload all />
@@ -50,13 +52,29 @@ function Exploration({ labels, orbitLabels, cosmicLabels }: Labels) {
 
 const MAX_DPR = Math.min(2, window.devicePixelRatio || 1)
 
+function SceneFallback() {
+  return <p className="scene-fallback" role="status">
+    The 3D view requires WebGL. <a href={`${import.meta.env.BASE_URL}guide/`}>Read the field guide</a>.
+  </p>
+}
+
+class SceneBoundary extends Component<PropsWithChildren, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() { return { failed: true } }
+
+  render() {
+    return this.state.failed ? <SceneFallback /> : this.props.children
+  }
+}
+
 export function Scene({ calibration, labels, orbitLabels, cosmicLabels }: { calibration: boolean } & Labels) {
   // Lower the pixel ratio when the frame rate drops, raise it back when it recovers.
   const [dpr, setDpr] = useState(MAX_DPR)
-  return (
+  return <SceneBoundary>
     <Canvas dpr={dpr} gl={{ logarithmicDepthBuffer: true, antialias: true, alpha: true }}
       camera={{ fov: FOV, near: 0.001, far: 10000, position: [0, 0, CAMERA_DISTANCE] }}
-      fallback={<p>WebGL est nécessaire pour afficher les cubes en 3D.</p>}>
+      fallback={<SceneFallback />}>
       <PerformanceMonitor bounds={() => [45, 58]} flipflops={4}
         onDecline={() => setDpr(d => Math.max(1, d - .25))}
         onIncline={() => setDpr(d => Math.min(MAX_DPR, d + .25))}
@@ -66,5 +84,5 @@ export function Scene({ calibration, labels, orbitLabels, cosmicLabels }: { cali
         {cubes.map((cube, index) => <CalibrationCube key={cube.id} cube={cube} index={index} />)}
       </> : <Exploration labels={labels} orbitLabels={orbitLabels} cosmicLabels={cosmicLabels} />}
     </Canvas>
-  )
+  </SceneBoundary>
 }

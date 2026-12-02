@@ -6,9 +6,9 @@ import { useScaleStore } from '../state/useScaleStore'
 import type { useNarration } from './useNarration'
 
 const modes = [
-  ['mute', 'Muet'],
-  ['ambient', 'Ambiance'],
-  ['effects', 'Ambiance + effets'],
+  ['mute', 'Muted'],
+  ['ambient', 'Ambient sound'],
+  ['effects', 'Ambient sound + effects'],
 ] as const
 
 const landmarks = objects.map(object => ({ id: object.id, logSize: Math.log10(object.sizeMeters) }))
@@ -79,24 +79,24 @@ export function SoundToggle({ narration }: { narration: NarrationSettings }) {
   }
   const modeLabel = modes.find(([key]) => key === mode)![1]
   return <>
-    <button type="button" className="mode sound" aria-haspopup="dialog" aria-label={`Son · ${modeLabel}`}
+    <button type="button" className="mode sound" aria-haspopup="dialog" aria-label={`Sound · ${modeLabel}`}
       onClick={() => dialog.current?.showModal()}>
-      <span aria-hidden="true">♪ {mode === 'mute' ? 'Muet' : 'Son'}</span>
+      <span aria-hidden="true">♪ {mode === 'mute' ? 'Muted' : 'Sound'}</span>
     </button>
     <dialog className="credits sound-settings" ref={dialog} aria-labelledby="sound-title">
-      <h2 id="sound-title">Son</h2>
+      <h2 id="sound-title">Sound</h2>
       <fieldset>
-        <legend className="caption">Mode sonore</legend>
+        <legend className="caption">Sound mode</legend>
         {modes.map(([key, label]) => <label key={key}>
           <input name="sound-mode" type="radio" checked={mode === key} onChange={() => choose(key)} />{label}
         </label>)}
       </fieldset>
       <label className="free-caption-setting">
         <input type="checkbox" checked={narration.freeCaptions} onChange={narration.toggleFreeCaptions} />
-        Sous-titres des transitions en exploration libre
+        Show transition captions during free exploration
       </label>
       {error && <p role="status">{error}</p>}
-      <form method="dialog"><button className="mode">Fermer</button></form>
+      <form method="dialog"><button className="mode">Close</button></form>
     </dialog>
   </>
 }

@@ -38,8 +38,8 @@ export function ScaleSlider() {
 
   return <div className="scale-slider" data-hud-block>
     <div className="slider-input" ref={track} role="slider" tabIndex={0}
-      aria-label="Échelle" aria-orientation="vertical" aria-valuemin={MIN_L} aria-valuemax={MAX_L}
-      aria-valuenow={L} aria-valuetext={`10 puissance ${L.toLocaleString('fr-FR')} mètres`}
+      aria-label="Scale" aria-orientation="vertical" aria-valuemin={MIN_L} aria-valuemax={MAX_L}
+      aria-valuenow={L} aria-valuetext={`10 to the power of ${L.toLocaleString('en-US')} meters`}
       onKeyDown={fromKey}
       onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); fromPointer(event) }}
       onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) fromPointer(event) }}>
@@ -47,7 +47,7 @@ export function ScaleSlider() {
       {ticks.map(t => <span key={t} className={t % 4 ? 'slider-tick' : 'slider-tick major'} style={{ top: `${scalePercent(t)}%` }} />)}
       <div className="slider-thumb" style={{ top: `${scalePercent(L)}%` }} />
     </div>
-    <div className="slider-landmarks" role="group" aria-label="Repères de zoom" onBlur={event => {
+    <div className="slider-landmarks" role="group" aria-label="Zoom landmarks" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setShown(null)
     }}>
       {landmarks.map((landmark, i) => <button type="button" key={landmark.name} aria-label={landmark.name}
@@ -61,8 +61,8 @@ export function ScaleSlider() {
         <span aria-hidden="true" className="landmark-name" data-hud-block>{landmark.name}</span>
       </button>)}
     </div>
-    <select className="mode slider-compact" aria-label="Repères de zoom" value="" onChange={event => jumpTo(Number(event.target.value))}>
-      <option value="" disabled>Repères</option>
+    <select className="mode slider-compact" aria-label="Zoom landmarks" value="" onChange={event => jumpTo(Number(event.target.value))}>
+      <option value="" disabled>Landmarks</option>
       {landmarks.map(landmark => <option key={landmark.name} value={landmark.scale}>{landmark.name}</option>)}
     </select>
   </div>

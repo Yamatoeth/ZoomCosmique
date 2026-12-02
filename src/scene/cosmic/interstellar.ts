@@ -16,7 +16,7 @@ export const loadEphemerides = lazyCatalogue(async () => {
     || !sedna || sedna.eccentricity < 0 || sedna.eccentricity >= 1 || sedna.semimajorAU <= 0
     || ![...voyager.positionKm, ...voyager.velocityKmS, sedna.eccentricity, sedna.inclination,
       sedna.node, sedna.perihelion, sedna.semimajorAU, sedna.aphelionAU].every(Number.isFinite)) {
-    throw new Error('Éphémérides invalides')
+    throw new Error('Invalid ephemerides')
   }
   return { voyager, sedna }
 })
@@ -48,7 +48,7 @@ export function sednaOrbit(sedna: Ephemerides['sedna']) {
   const geometry = new BufferGeometry().setFromPoints(Array.from({ length: 384 }, (_, index) => point(index / 384 * 2 * Math.PI)))
   const material = new LineBasicMaterial({ color: '#bdc4ff', transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending })
   const orbit = new LineLoop(geometry, material)
-  orbit.name = 'Orbite barycentrique de Sedna'
+  orbit.name = 'Sedna’s barycentric orbit'
   orbit.renderOrder = 17
   return { orbit, aphelion: point(Math.PI), center: point(0).lerp(point(Math.PI), .5) }
 }

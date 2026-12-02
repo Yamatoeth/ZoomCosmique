@@ -14,7 +14,7 @@ export function verifyGroundClearance(subjects: GroundSubject[], hiker: Object3D
     toMeters.multiplyMatrices(fromWorld, child.matrixWorld)
     for (let i = 0; i < vertices.count; i++) box.expandByPoint(point.fromBufferAttribute(vertices, i).applyMatrix4(toMeters))
     hikerVolumes.push(box)
-    if (child.name === 'Semelle') hikerFootprints.push(box)
+    if (child.name === 'Sole') hikerFootprints.push(box)
   })
 
   const onGround = subjects.filter(s => s.grounded)
@@ -34,7 +34,7 @@ export function verifyGroundClearance(subjects: GroundSubject[], hiker: Object3D
         const footprint = a.footprints.some(x => b.footprints.some(y =>
           x.min.x < y.max.x && x.max.x > y.min.x && x.min.z < y.max.z && x.max.z > y.min.z))
         const volume = a.volumes.some(x => b.volumes.some(y => x.intersectsBox(y)))
-        if (footprint || volume) console.warn('[Zoom Cosmique] Chevauchement au sol', {
+        if (footprint || volume) console.warn('[Tiny to Cosmic] Ground overlap', {
           objets: [onGround[i]!.data.name, onGround[j]!.data.name],
           emprise: footprint, volume, sol: globe ? 'globe' : 'plan',
         })

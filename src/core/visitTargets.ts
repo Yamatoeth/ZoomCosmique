@@ -4,13 +4,14 @@ import { cosmicFeatures } from '../data/cosmicFeatures'
 import { deepSky } from '../data/deepSky'
 import { AU } from '../data/orbits'
 import { smallBodies } from '../data/smallBodies'
+import { surveyObject } from '../data/surveyObjects'
 import { BETELGEUSE, SUN } from '../scene/cosmic/anchors'
 import { loadStarPositions } from '../scene/cosmic/catalogues'
 import { smallBodyOrbits } from '../scene/space/smallBodyData'
 import { orbitalEpoch, orbitPosition, smallBodyElements } from './kepler'
 
 /**
- * Objects with a real position that the camera can fly to (« Y aller »).
+ * Objects with a real position that the camera can fly to (“Go to object”).
  * `position` returns world metres, or null while the data is still loading.
  */
 export interface VisitTarget {
@@ -73,8 +74,22 @@ for (const star of nearbyStars) {
     position: out => out.copy(loadStarPositions()?.get(star.id) ?? fallback) })
 }
 
-add({ id: 'betelgeuse', name: 'Bételgeuse', sizeMeters: 1.06e12, scale: Math.log10(1.06e12) + .1, solarSystem: false,
+add({ id: 'betelgeuse', name: 'Betelgeuse', sizeMeters: 1.06e12, scale: Math.log10(1.06e12) + .1, solarSystem: false,
   position: out => out.copy(BETELGEUSE) })
 
-export const visitTarget = (id: string) => targets.get(id) ?? null
-export const isVisitable = (id: string) => targets.has(id)
+export function visitTarget(id: string): VisitTarget | null {
+  const target = targets.get(id)
+  if (target) return target
+  const object = surveyObject(id)
+  if (!object?.positionLy) return null
+  const position = object.positionLy
+  // Point sources use a framing distance only. It is never presented as the object's size.
+  const span = object.sizeLy ?? (object.redshift ? 180_000 : 16)
+  const sizeMeters = span * LY
+  return {
+    id, name: object.name, sizeMeters, scale: Math.log10(sizeMeters) + .3, solarSystem: false,
+    position: out => out.fromArray(position).multiplyScalar(LY).add(SUN),
+  }
+}
+
+export const isVisitable = (id: string) => targets.has(id) || !!surveyObject(id)?.positionLy

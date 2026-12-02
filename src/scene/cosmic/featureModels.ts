@@ -34,7 +34,7 @@ export function cosmicFeatureModel(feature: CosmicFeature, seed: number) {
         points.add(.5 * y + gaussian(rand) * spread, y, gaussian(rand) * spread, '#7dbdff', 2, .58 * (1 - t))
       }
     }
-    return [star, points.build('Faisceaux illustratifs du pulsar')]
+    return [star, points.build('Illustrated pulsar beams')]
   }
 
   if (model === 'jet' || model === 'quasar') {

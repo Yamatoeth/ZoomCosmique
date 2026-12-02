@@ -1,4 +1,5 @@
 import { isVisitable } from '../core/visitTargets'
+import { cosmicDistances } from '../core/cosmology'
 import { featuredGalaxies, localGroup, LY, nearbyStars } from './cosmos'
 import { cosmicFeatures, type FeatureFamily } from './cosmicFeatures'
 import { deepSky } from './deepSky'
@@ -6,6 +7,7 @@ import { nearbyStarDetails } from './nearbyStarDetails'
 import { objects } from './objects'
 import type { CatalogPhoto } from './observationPhotos'
 import { familyNames, smallBodies } from './smallBodies'
+import { surveyObject, type SurveyFamily, type SurveyObject } from './surveyObjects'
 
 /**
  * The atlas: every object of the site in one searchable list, grouped by family.
@@ -13,23 +15,28 @@ import { familyNames, smallBodies } from './smallBodies'
  * clusters, Local Group galaxies) get theirs from here.
  */
 
-export type AtlasFamily = FeatureFamily | 'micro' | 'ground' | 'solar' | 'asteroid' | 'comet' | 'dwarf' | 'star' | 'nebula' | 'cluster' | 'galaxy' | 'cosmic'
+export type AtlasFamily = FeatureFamily | SurveyFamily | 'micro' | 'ground' | 'solar' | 'asteroid' | 'comet' | 'dwarf' | 'star' | 'nebula' | 'cluster' | 'galaxy' | 'cosmic' | 'illustrated-web'
 
 export const atlasFamilies: readonly { id: AtlasFamily; name: string; filter?: boolean }[] = [
-  { id: 'micro', name: 'Monde microscopique' },
-  { id: 'ground', name: 'Repères terrestres' },
-  { id: 'solar', name: 'Planètes et étoiles comparées' },
-  { id: 'asteroid', name: 'Astéroïdes', filter: true },
-  { id: 'comet', name: 'Comètes', filter: true },
-  { id: 'dwarf', name: 'Planètes naines', filter: true },
-  { id: 'star', name: 'Étoiles voisines' },
-  { id: 'nebula', name: 'Nébuleuses', filter: true },
-  { id: 'cluster', name: 'Amas d’étoiles', filter: true },
-  { id: 'stellar-remnant', name: 'Restes d’étoiles' },
-  { id: 'galaxy', name: 'Galaxies' },
-  { id: 'active-galaxy', name: 'Quasars et jets galactiques' },
-  { id: 'galaxy-cluster-lens', name: 'Amas de galaxies et lentilles gravitationnelles' },
-  { id: 'cosmic', name: 'Grandes structures' },
+  { id: 'micro', name: "Microscopic world" },
+  { id: 'ground', name: "Terrestrial landmarks" },
+  { id: 'solar', name: "Planet and star size comparisons" },
+  { id: 'asteroid', name: "Asteroids", filter: true },
+  { id: 'comet', name: "Comets", filter: true },
+  { id: 'dwarf', name: "Dwarf planets", filter: true },
+  { id: 'star', name: "Nearby stars" },
+  { id: 'nebula', name: "Nebulae", filter: true },
+  { id: 'cluster', name: "Star clusters", filter: true },
+  { id: 'stellar-remnant', name: "Stellar remnants" },
+  { id: 'pulsar', name: "ATNF pulsars · turquoise", filter: true },
+  { id: 'snr', name: "Supernova remnants · orange", filter: true },
+  { id: 'galaxy', name: "Galaxies" },
+  { id: 'active-galaxy', name: "Quasars and galactic jets" },
+  { id: 'galaxy-cluster-lens', name: "Galaxy clusters and gravitational lenses" },
+  { id: 'desi-galaxy', name: "DESI galaxies · blue", filter: true },
+  { id: 'desi-quasar', name: "DESI quasars · violet", filter: true },
+  { id: 'illustrated-web', name: "Illustrated cosmic web and background", filter: true },
+  { id: 'cosmic', name: "Large-scale structures" },
 ]
 
 export interface AtlasEntry {
@@ -40,15 +47,18 @@ export interface AtlasEntry {
   sizeMeters?: number
   /** Distance from the Sun in light-years, when it is fixed. */
   distanceLy?: number
-  /** Flies to the real position (« Y aller ») rather than jumping to a scale. */
+  distanceRangeLy?: readonly [number, number]
+  redshift?: number
+  lightTravelYears?: number
+  /** Flies to the real position (“Visit”) rather than jumping to a scale. */
   visit: boolean
   card?: { caption: string; measure?: string; fact: string; source?: { title: string; url: string }; photo?: CatalogPhoto }
 }
 
-const nebulaKinds = { emission: 'Nébuleuse en émission', planetary: 'Nébuleuse planétaire', remnant: 'Reste de supernova', dark: 'Nébuleuse obscure' }
-const clusterKinds = { open: 'Amas ouvert', globular: 'Amas globulaire' }
-const galaxyKinds = { spiral: 'Galaxie spirale', irregular: 'Galaxie irrégulière', dwarf: 'Galaxie naine', elliptical: 'Galaxie elliptique' }
-const number = (value: number) => Math.round(value).toLocaleString('fr-FR')
+const nebulaKinds = { emission: 'Emission nebula', planetary: 'Planetary nebula', remnant: 'Supernova remnant', dark: 'Dark nebula' }
+const clusterKinds = { open: 'Open cluster', globular: 'Globular cluster' }
+const galaxyKinds = { spiral: 'Spiral galaxy', irregular: 'Irregular galaxy', dwarf: 'Dwarf galaxy', elliptical: 'Elliptical galaxy' }
+const number = (value: number) => Math.round(value).toLocaleString('en-US')
 
 const fromObjects: AtlasEntry[] = objects.map(o => ({
   id: o.id, name: o.name, sizeMeters: o.sizeMeters, visit: isVisitable(o.id),
@@ -57,25 +67,25 @@ const fromObjects: AtlasEntry[] = objects.map(o => ({
 
 const fromSmallBodies: AtlasEntry[] = smallBodies.map(b => ({
   id: b.id, name: b.name, family: b.family, sizeMeters: b.diameterKm * 1000, visit: true,
-  card: { caption: familyNames[b.family], measure: 'Diamètre moyen', fact: b.fact, source: b.source },
+  card: { caption: familyNames[b.family], measure: 'Mean diameter', fact: b.fact, source: b.source },
 }))
 
 const fromDeepSky: AtlasEntry[] = deepSky.map(o => ({
   id: o.id, name: o.name, designations: o.designations, family: o.family, sizeMeters: o.diameter * LY, distanceLy: o.distance, visit: true,
   card: {
     caption: o.family === 'nebula' ? nebulaKinds[o.kind] : clusterKinds[o.kind],
-    measure: o.designations ? 'Diamètre indicatif' : 'Diamètre', source: o.source,
+    measure: o.designations ? 'Approximate diameter' : 'Diameter', source: o.source,
     photo: o.family === 'nebula' ? o.photo : undefined,
-    fact: `${o.fact} Le rendu en volume est une illustration.`,
+    fact: `${o.fact} The 3D rendering is illustrative.`,
   },
 }))
 
 const fromGalaxies: AtlasEntry[] = localGroup.map(g => ({
   id: g.id, name: g.name, family: 'galaxy', sizeMeters: g.diameter * LY, distanceLy: g.distance, visit: true,
   card: {
-    caption: galaxyKinds[g.kind], measure: 'Diamètre',
+    caption: galaxyKinds[g.kind], measure: 'Diameter',
     source: { title: 'SIMBAD (CDS)', url: `https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${encodeURIComponent(g.name)}` },
-    fact: `Membre du Groupe local, à environ ${number(g.distance)} années-lumière de nous. Elle mesure environ ${number(g.diameter)} années-lumière de diamètre.`,
+    fact: `A member of the Local Group, about ${number(g.distance)} light-years away. It is about ${number(g.diameter)} light-years across.`,
   },
 }))
 
@@ -83,18 +93,19 @@ const fromFeaturedGalaxies: AtlasEntry[] = featuredGalaxies.map(g => ({
   id: g.id, name: g.name, designations: g.designations, family: 'galaxy',
   sizeMeters: g.diameter * LY, distanceLy: g.distance, visit: true,
   card: {
-    caption: galaxyKinds[g.kind], measure: 'Diamètre indicatif', photo: g.photo,
+    caption: galaxyKinds[g.kind], measure: 'Approximate diameter', photo: g.photo,
     source: { title: 'SIMBAD (CDS)', url: `https://simbad.cds.unistra.fr/simbad/sim-id?Ident=${encodeURIComponent(g.designations[0]!)}` },
-    fact: `${g.fact} Le rendu en volume est une illustration.`,
+    fact: `${g.fact} The 3D rendering is illustrative.`,
   },
 }))
 
 const fromCosmicFeatures: AtlasEntry[] = cosmicFeatures.map(o => ({
   id: o.id, name: o.name, designations: o.designations, family: o.family,
-  sizeMeters: o.sizeMeters, distanceLy: o.location.distance, visit: true,
+  sizeMeters: o.sizeMeters, distanceLy: o.location.distance, redshift: o.redshift,
+  lightTravelYears: o.redshift ? cosmicDistances(o.redshift).lightTravelYears : undefined, visit: true,
   card: {
     caption: o.caption, measure: o.measure, source: o.source, photo: o.photo,
-    fact: `${o.fact} Le rendu 3D est une illustration.`,
+    fact: `${o.fact} The 3D rendering is illustrative.`,
   },
 }))
 
@@ -113,10 +124,28 @@ const seen = new Set<string>()
 export const atlas: readonly AtlasEntry[] = [...fromObjects, ...fromSmallBodies, ...fromDeepSky, ...fromGalaxies, ...fromFeaturedGalaxies, ...fromCosmicFeatures, ...fromNearbyStars]
   .filter(e => !seen.has(e.id) && seen.add(e.id))
 
-export const atlasEntry = (id: string | null) => id ? atlas.find(e => e.id === id) ?? null : null
+const atlasById = new Map(atlas.map(entry => [entry.id, entry]))
 
-/** Lower case without accents, for forgiving search. */
-export const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export function fromSurveyObject(object: SurveyObject): AtlasEntry {
+  return {
+    id: object.id, name: object.name, designations: object.designations, family: object.family,
+    distanceLy: object.distanceLy, distanceRangeLy: object.distanceRangeLy, redshift: object.redshift,
+    lightTravelYears: object.lightTravelYears, sizeMeters: object.sizeLy ? object.sizeLy * LY : undefined,
+    visit: Boolean(object.positionLy),
+    card: { caption: object.caption, measure: 'Estimated diameter', fact: object.fact, source: object.source },
+  }
+}
+
+export function atlasEntry(id: string | null) {
+  if (!id) return null
+  const entry = atlasById.get(id)
+  if (entry) return entry
+  const object = surveyObject(id)
+  return object ? fromSurveyObject(object) : null
+}
+
+/** Fold accents and apostrophe variants for forgiving search. */
+export const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/’/g, "'").toLowerCase()
 
 function editDistance(a: string, b: string) {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i)
@@ -133,11 +162,11 @@ function editDistance(a: string, b: string) {
 }
 
 /** Ranked search: prefix, then substring, then words within one or two typos. */
-export function searchAtlas(query: string) {
+export function searchAtlas(query: string, extra: readonly AtlasEntry[] = []) {
   const q = normalize(query.trim())
   if (!q) return []
   const designation = q.replace(/\s+/g, '')
-  return atlas.map(entry => {
+  return [...atlas, ...extra].map(entry => {
     const name = normalize(entry.name)
     const words = name.split(/[^a-z0-9*]+/).filter(Boolean)
     let score = 0
@@ -145,11 +174,12 @@ export function searchAtlas(query: string) {
     else if (name.startsWith(q)) score = 100
     else if (words.some(w => w.startsWith(q))) score = 80
     else if (name.includes(q)) score = 60
-    else {
+    else if (entry.designations?.some(value => normalize(value).includes(q))) score = 55
+    else if (extra.length === 0 || atlasById.has(entry.id)) {
       const tolerance = q.length > 6 ? 2 : q.length > 3 ? 1 : 0
       const best = Math.min(...words.map(w => editDistance(q, w.slice(0, q.length + 1))))
       if (tolerance && best <= tolerance) score = 40 - best * 10
     }
     return { entry, score }
-  }).filter(r => r.score > 0).sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'fr')).map(r => r.entry)
+  }).filter(r => r.score > 0).sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'en')).map(r => r.entry)
 }

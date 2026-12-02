@@ -67,12 +67,12 @@ export function Human() {
   useScaledTransform(group, materials, origin, HUMAN_HEIGHT, L => smoothstep((L + .82) / .52))
   useScaledTransform(hand, handMaterials, HAND_POSITION, HAND_LENGTH, L => smoothstep((L + 1.25) / .48))
   const [skin, cuff] = handMaterials
-  return <><group ref={group} name="Humain">
+  return <><group ref={group} name="Human">
     <group scale={1 / HUMAN_HEIGHT} rotation-y={HIKER_YAW}>
       {[-1,1].map((sign, index) => {
         const z = sign*.045
         return <group key={sign}>
-          <Volume at={[sign*.102,.044,z+.038]} scale={[.061,.042,.112]} mat={m.sole} name="Semelle" />
+          <Volume at={[sign*.102,.044,z+.038]} scale={[.061,.042,.112]} mat={m.sole} name="Sole" />
           <Volume at={[sign*.102,.088,z+.035]} scale={[.059,.057,.106]} mat={m.leather} />
           <Sleeve at={[sign*.101,.129,z]} length={.065} top={.054} bottom={.059} mat={m.leather}/>
           <Volume at={[sign*.102,.128,z+.052]} scale={[.044,.014,.032]} mat={m.brass} />
@@ -110,7 +110,7 @@ export function Human() {
       <Sleeve at={[0,1.356,-.114]} length={.34} top={.051} bottom={.051} mat={m.brass} bend={Math.PI/2}/>
     </group>
   </group>
-  <group ref={hand} rotation-y={HIKER_YAW} name="Main du randonneur">
+  <group ref={hand} rotation-y={HIKER_YAW} name="Hiker’s hand">
     <Volume at={[0,.082,.045]} scale={[.213,.344,.160]} mat={skin} tilt={-.07} />
     <Volume at={[-.156,.038,.210]} scale={[.080,.196,.101]} mat={skin} tilt={-.53} />
     {[.12, .004, -.112, -.219].map((y, i) => <group key={y}>

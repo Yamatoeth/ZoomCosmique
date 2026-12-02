@@ -59,14 +59,14 @@ export function Earth({ comparisonOpacity }: { comparisonOpacity: RefObject<numb
     airMaterial.current.uniforms.uOpacity!.value = orbital * opacity
   })
 
-  return <mesh name="Terre" ref={body} visible={false} renderOrder={1}>
+  return <mesh name="Earth" ref={body} visible={false} renderOrder={1}>
     <sphereGeometry args={[1, 192, 160]} />
     <earthSurface ref={surfaceMaterial} transparent depthWrite={false} />
-    <mesh name="Nuages terrestres" ref={clouds} scale={1.0022} renderOrder={1.1}>
+    <mesh name="Earth clouds" ref={clouds} scale={1.0022} renderOrder={1.1}>
       <sphereGeometry args={[1, 128, 96]} />
       <earthClouds ref={cloudMaterial} transparent depthWrite={false} />
     </mesh>
-    <mesh name="Atmosphère terrestre" ref={air} scale={1.019} renderOrder={1.2}>
+    <mesh name="Earth’s atmosphere" ref={air} scale={1.019} renderOrder={1.2}>
       <sphereGeometry args={[1, 128, 96]} />
       <earthAir ref={airMaterial} transparent depthWrite={false} side={BackSide} blending={AdditiveBlending} />
     </mesh>

@@ -54,7 +54,7 @@ function coma() {
 
 /**
  * 3D models of the small bodies at their real positions, seen when visiting
- * them (« Y aller »). The shapes are illustrative; sizes and positions are real.
+ * them (“Go to object”). The shapes are illustrative; sizes and positions are real.
  */
 export function SmallBodyModels() {
   const models = useMemo(() => smallBodies.map((body, index) => {

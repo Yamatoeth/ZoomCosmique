@@ -107,8 +107,8 @@ export function createStar(redGiant: boolean): Group {
   corona.uniforms.uRed!.value = Number(redGiant)
   const sphere = new Mesh(new SphereGeometry(.5, 96, 64), surface)
   const halo = new Mesh(new PlaneGeometry(1.62, 1.62), corona)
-  sphere.name = 'Photosphère'
-  halo.name = 'Couronne'
+  sphere.name = 'Photosphere'
+  halo.name = 'Corona'
   halo.frustumCulled = false
   halo.renderOrder = 4
   group.add(sphere, halo)

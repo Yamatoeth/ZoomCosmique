@@ -25,7 +25,7 @@ function assemble(s: Sculpt) {
   s.group.clear()
   for (const [material, batch] of batches) {
     const geometry = mergeGeometries(batch)
-    if (!geometry) throw new Error('Assemblage de géométries incompatible')
+    if (!geometry) throw new Error('Cannot merge incompatible geometries')
     s.group.add(new Mesh(geometry, material))
     batch.forEach(part => part.dispose())
   }

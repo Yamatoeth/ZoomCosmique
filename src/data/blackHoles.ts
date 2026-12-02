@@ -6,7 +6,7 @@ const schwarzschildDiameter = (solarMasses: number) => 4 * gravitationalSolarMas
 export const sagittarius = {
   id: 'sagittarius-a', name: 'Sagittarius A*', sizeMeters: schwarzschildDiameter(4.1e6),
   marker: { from: 20, to: 22.35 },
-  fact: 'Au centre de la Voie lactée, à environ 26 000 années-lumière, ce trou noir a une masse d’environ 4,1 millions de Soleils. Avec r = 2GM/c² pour un trou noir sans rotation, le diamètre de l’horizon vaut environ 24 millions de km. L’ombre observée par l’EHT est plus large que l’horizon.',
+  fact: "At the center of the Milky Way, about 26,000 light-years away, this black hole has a mass of about 4.1 million Suns. Using r = 2GM/c² for a non-rotating black hole gives a horizon diameter of about 24 million km. The shadow observed by the EHT is larger than the horizon.",
   source: { title: 'Event Horizon Telescope, 2022', url: 'https://doi.org/10.3847/2041-8213/ac6674' },
 }
 
@@ -14,6 +14,6 @@ export const m87 = {
   id: 'm87', name: 'M87*', sizeMeters: schwarzschildDiameter(6.5e9),
   marker: { from: 23.95, to: 25.55 },
   scale: 24.6,
-  fact: 'Au cœur de la galaxie M87, dans l’amas de la Vierge, l’EHT estime sa masse à 6,5 milliards de Soleils. À partir de r = 2GM/c², son horizon sans rotation aurait un diamètre d’environ 38,4 milliards de km (257 UA).',
+  fact: "At the center of the galaxy M87 in the Virgo Cluster, the EHT estimates a mass of 6.5 billion Suns. Using r = 2GM/c² gives a non-rotating horizon diameter of about 38.4 billion km (257 AU).",
   source: { title: 'Event Horizon Telescope, 2019', url: 'https://doi.org/10.3847/2041-8213/ab0ec7' },
 }

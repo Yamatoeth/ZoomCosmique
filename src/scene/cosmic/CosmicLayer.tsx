@@ -33,6 +33,7 @@ interface Layer {
   visitId?: string
   routeCard?: { id: string; scale: number }
   faceCamera?: boolean
+  cosmologyIllustration?: boolean
   materials: (ShaderMaterial | LineBasicMaterial)[]
   catalogue?: {
     from: number
@@ -64,7 +65,7 @@ function nearbyCatalogue(rows: Float32Array) {
     const size = rows[i + 6]!
     cloud.add(rows[i]!, rows[i + 1]!, rows[i + 2]!, color, size, .28 + .72 * smoothstep(size / 7))
   }
-  return cloud.build('HYG · Étoiles à moins de 80 al')
+  return cloud.build('HYG · Stars within 80 ly')
 }
 
 const loadGalaxies = lazyCatalogue(() => loadCatalogue('galaxies-2mrs', 4))
@@ -77,7 +78,7 @@ function galaxyCatalogue(rows: Float32Array) {
     color.copy(faint).lerp(bright, light)
     cloud.add(rows[i]!, rows[i + 1]!, rows[i + 2]!, color, 1.05 + 2.2 * light, .29 + .52 * light)
   }
-  return cloud.build('2MRS · Galaxies observées')
+  return cloud.build('2MRS · Observed galaxies')
 }
 
 function build() {
@@ -96,9 +97,9 @@ function build() {
     skyPosition(s, v).divideScalar(LY)
     stars.add(v.x, v.y, v.z, s.color, s.size, .95)
   }
-  const fallbackStars = stars.build('Étoiles voisines · Repli')
-  const neighbourhood = layer('Étoiles voisines', SUN, LY, L => band(L, 15.2, 16, 18.8, 19.6),
-    [fallbackStars, sun.build('Soleil')], 'voisinage')
+  const fallbackStars = stars.build('Nearby stars · Fallback')
+  const neighbourhood = layer('Nearby stars', SUN, LY, L => band(L, 15.2, 16, 18.8, 19.6),
+    [fallbackStars, sun.build('Sun')], 'voisinage')
   neighbourhood.catalogue = { from: 14.8, until: 19.6, fallback: fallbackStars, load: loadNearby, build: nearbyCatalogue }
   const starVisits = nearbyStars.map(star => {
     const point = new PointCloud()
@@ -205,8 +206,8 @@ function build() {
     }
   }
   cosmicWeb(local, { radius: 1100, nodes: 190, points: 26000, jitter: 4.5, seed: 23, anchors: clusterNodes, size: 1.05 })
-  const fallbackGalaxies = local.build('Univers local · Repli')
-  const localUniverse = layer('Univers local', SUN, MLY, L => band(L, 23.2, 24.2, 25.2, 25.9),
+  const fallbackGalaxies = local.build('Local universe · Fallback')
+  const localUniverse = layer('Local universe', SUN, MLY, L => band(L, 23.2, 24.2, 25.2, 25.9),
     [fallbackGalaxies], 'laniakea')
   localUniverse.catalogue = { from: 22, until: 25.9, fallback: fallbackGalaxies, load: loadGalaxies, build: galaxyCatalogue }
 
@@ -216,29 +217,31 @@ function build() {
     size: .95, alpha: .9, innerRadius: 1600 })
 
   const layers = [
-    layer('Héliosphère', SUN, HELIOPAUSE, L => band(L, COSMIC_CARD_FROM, 13.32, 13.84, 14.36), [heliosphere()], 'heliosphere'),
+    layer('Heliosphere', SUN, HELIOPAUSE, L => band(L, COSMIC_CARD_FROM, 13.32, 13.84, 14.36), [heliosphere()], 'heliosphere'),
     voyager,
     sedna,
-    layer('Nuage d’Oort', SUN, LY, L => band(L, 14.6, 15.4, 17.2, 18), [oort.build('Nuage d’Oort')], 'oort'),
-    layer('Distance Soleil–Proxima', SUN, LY, L => band(L, 16.15, 16.53, 16.95, 17.31), [proximaEndpoint.build('Proxima du Centaure')]),
-    layer('Nuage interstellaire local', SUN, LOCAL_CLOUD_RADIUS, L => band(L, 16.9, 17.36, 17.8, 18.36), [localCloud()], 'nuage-local'),
+    layer('Oort Cloud', SUN, LY, L => band(L, 14.6, 15.4, 17.2, 18), [oort.build('Oort Cloud')], 'oort'),
+    layer('Distance from the Sun to Proxima Centauri', SUN, LY, L => band(L, 16.15, 16.53, 16.95, 17.31), [proximaEndpoint.build('Proxima Centauri')]),
+    layer('Local Interstellar Cloud', SUN, LOCAL_CLOUD_RADIUS, L => band(L, 16.9, 17.36, 17.8, 18.36), [localCloud()], 'nuage-local'),
     neighbourhood,
     ...starVisits,
-    layer('Soleil et Bételgeuse', SUN, LY, L => band(L, 17.4, 18.1, 20.3, 21),
-      [pair.build('Soleil et Bételgeuse')], 'betelgeuse', 18.8),
-    layer('Voie lactée', GALACTIC_CENTER, KLY, L => band(L, 18.3, 19.3, 24.4, 25.3),
-      [milky.build('Voie lactée'), milkyGlow], 'voielactee'),
-    blackHoleMarker('Sagittarius A* · Centre galactique', GALACTIC_CENTER, sagittarius.marker.from, sagittarius.marker.to),
-    layer('Groupe local', SUN, KLY, L => band(L, 21.4, 22.4, 25, 26),
-      [group.build('Groupe local'), ...(andromedaGlow ? [andromedaGlow] : [])], 'groupelocal'),
-    layer('Repères des galaxies voisines', SUN, KLY, L => band(L, 23, 23.5, 25.05, 25.45), [galaxyMarkers.build('Repères des galaxies voisines')]),
+    layer('Sun and Betelgeuse', SUN, LY, L => band(L, 17.4, 18.1, 20.3, 21),
+      [pair.build('Sun and Betelgeuse')], 'betelgeuse', 18.8),
+    layer('Milky Way', GALACTIC_CENTER, KLY, L => band(L, 18.3, 19.3, 24.4, 25.3),
+      [milky.build('Milky Way'), milkyGlow], 'voielactee'),
+    blackHoleMarker('Sagittarius A* · Galactic Center', GALACTIC_CENTER, sagittarius.marker.from, sagittarius.marker.to),
+    layer('Local Group', SUN, KLY, L => band(L, 21.4, 22.4, 25, 26),
+      [group.build('Local Group'), ...(andromedaGlow ? [andromedaGlow] : [])], 'groupelocal'),
+    layer('Nearby galaxy markers', SUN, KLY, L => band(L, 23, 23.5, 25.05, 25.45), [galaxyMarkers.build('Nearby galaxy markers')]),
     ...galaxyLayers,
-    layer('Repères des objets lointains', SUN, MLY, L => band(L, 25, 25.35, 26.2, 26.65), [featureMarkers.build('Repères des objets lointains')]),
+    layer('Distant object markers', SUN, MLY, L => band(L, 25, 25.35, 26.2, 26.65), [featureMarkers.build('Distant object markers')]),
     ...featureLayers,
     localUniverse,
-    blackHoleMarker('M87* · Amas de la Vierge', M87_POSITION, m87.marker.from, m87.marker.to),
-    layer('Toile cosmique', SUN, MLY, L => band(L, 25, 25.8), [global.build('Toile cosmique')], 'univers'),
-    layer('Fond diffus cosmologique', SUN, UNIVERSE_RADIUS * LY, L => band(L, 25.9, 26.7), [microwaveSphere()], 'univers'),
+    blackHoleMarker('M87* · Virgo Cluster', M87_POSITION, m87.marker.from, m87.marker.to),
+    { ...layer('Cosmic web', SUN, MLY, L => band(L, 25, 25.8), [global.build('Cosmic web')], 'univers'),
+      cosmologyIllustration: true },
+    { ...layer('Cosmic microwave background', SUN, UNIVERSE_RADIUS * LY, L => band(L, 25.9, 26.7), [microwaveSphere()], 'univers'),
+      cosmologyIllustration: true },
   ]
   return { layers, voyager, sedna }
 }
@@ -289,7 +292,7 @@ export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
     let previousCardScore = 0
     for (const l of layers) {
       const visitFade = l.visitId ? (visit?.id === l.visitId ? visitWeight : 0)
-        : l.group.name === 'Groupe local' ? visitingGroup : 0
+        : l.group.name === 'Local Group' ? visitingGroup : 0
       const fade = Math.max(l.fade(L), visitFade)
       if (followCard && l.routeCard && fade > .2) {
         const score = fade / (1 + Math.abs(L - l.routeCard.scale))
@@ -309,6 +312,7 @@ export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
         }
       }
       l.group.visible = fade > .001 && (l !== sedna || showSmallBodyOrbits)
+        && (!l.cosmologyIllustration || !hiddenFamilies.includes('illustrated-web'))
       if (!l.group.visible) continue
       const anchor = (l.visitId ? starPositions?.get(l.visitId) : undefined) ?? l.anchor
       l.group.position.set((anchor.x - focusWorld[0]) / unit, (anchor.y - focusWorld[1]) / unit, (anchor.z - focusWorld[2]) / unit)

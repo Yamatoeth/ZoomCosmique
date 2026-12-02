@@ -16,20 +16,21 @@ export function Help({ calibration }: { calibration: boolean }) {
   }, [])
 
   return <>
-    <button className="mode icon-button" type="button" aria-label="Raccourcis" aria-haspopup="dialog" onClick={open}>?</button>
+    <button className="mode icon-button" type="button" aria-label="Shortcuts" aria-haspopup="dialog" onClick={open}>?</button>
     <dialog className="credits shortcuts" ref={dialog} aria-labelledby="shortcuts-title">
-      <h2 id="shortcuts-title">Raccourcis</h2>
+      <h2 id="shortcuts-title">Shortcuts</h2>
       <dl>
-        <dt>Molette, pincement, <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoomer</dd>
-        <dt>Glisser</dt><dd>Tourner autour de la scène</dd>
+        <dt>Scroll, pinch, <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom</dd>
+        <dt>Drag</dt><dd>Rotate around the scene</dd>
         {!calibration && <>
-          <dt><kbd>Espace</kbd></dt><dd>Lancer ou arrêter la visite</dd>
-          <dt>Cliquer ou toucher un repère</dt><dd>Ouvrir sa fiche</dd>
+          <dt><kbd>Space</kbd></dt><dd>Start or stop the tour</dd>
+          <dt>Click or tap a landmark</dt><dd>Open its profile</dd>
         </>}
-        <dt><kbd>Échap</kbd></dt><dd>Fermer la fiche ou le panneau</dd>
-        <dt><kbd>?</kbd></dt><dd>Ouvrir les raccourcis</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close the profile or dialog</dd>
+        <dt><kbd>?</kbd></dt><dd>Open shortcuts</dd>
       </dl>
-      <form method="dialog"><button className="mode" autoFocus>Fermer</button></form>
+      {!calibration && <p><a href={`${import.meta.env.BASE_URL}guide/`}>Read the field guide</a></p>}
+      <form method="dialog"><button className="mode" autoFocus>Close</button></form>
     </dialog>
   </>
 }

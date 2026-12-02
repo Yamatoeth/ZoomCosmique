@@ -10,7 +10,7 @@ const textures = new Map<string, Entry>()
 async function loadTexture(id: string, color: boolean) {
   const width = matchMedia('(pointer: coarse), (max-width: 700px)').matches ? 2048 : 4096
   const response = await fetch(`${import.meta.env.BASE_URL}textures/${id}-${width}.webp`)
-  if (!response.ok) throw new Error(`Texture indisponible : ${id}`)
+  if (!response.ok) throw new Error(`Texture unavailable: ${id}`)
   const bitmap = await createImageBitmap(new Blob([await response.arrayBuffer()]), {
     imageOrientation: 'flipY', colorSpaceConversion: 'none',
   })

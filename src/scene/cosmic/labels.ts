@@ -23,21 +23,21 @@ const at = (o: Parameters<typeof skyPosition>[0]) => SUN.clone().add(skyPosition
 
 export const cosmicLabels: readonly CosmicLabel[] = [
   { id: 'voyager-1', name: 'Voyager 1', position: VOYAGER, from: 13, to: 14.45, card: 'voyager-1', ephemeris: true },
-  { id: 'sedna', name: 'Aphélie de Sedna · 937 UA', position: SEDNA_APHELION_POSITION, from: 13.85, to: 15.05, card: 'sedna', ephemeris: true },
-  { id: 'soleil', name: 'Soleil', position: SUN, from: 15.3, to: 20.2 },
-  { id: 'betelgeuse', name: 'Bételgeuse', position: BETELGEUSE, from: 17.6, to: 20.1, card: 'betelgeuse' },
-  { id: 'ici', name: 'Soleil · vous êtes ici', position: SUN, from: 19.9, to: 22.6 },
+  { id: 'sedna', name: 'Sedna’s aphelion · 937 AU', position: SEDNA_APHELION_POSITION, from: 13.85, to: 15.05, card: 'sedna', ephemeris: true },
+  { id: 'soleil', name: 'Sun', position: SUN, from: 15.3, to: 20.2 },
+  { id: 'betelgeuse', name: 'Betelgeuse', position: BETELGEUSE, from: 17.6, to: 20.1, card: 'betelgeuse' },
+  { id: 'ici', name: 'Sun · You are here', position: SUN, from: 19.9, to: 22.6 },
   // Nebulae and star clusters on the map of the Milky Way.
   ...deepSky.map(o => ({ id: o.id, name: o.name, position: at(o), from: 18.3, to: 22.3, card: o.id, family: o.family })),
-  { id: 'centre', name: 'Sagittarius A* · Centre galactique', position: GALACTIC_CENTER, ...sagittarius.marker, card: sagittarius.id },
+  { id: 'centre', name: 'Sagittarius A* · Galactic Center', position: GALACTIC_CENTER, ...sagittarius.marker, card: sagittarius.id },
   ...nearbyStars.map(s => ({ id: s.id, name: s.name, position: at(s), from: 15.8, to: 18.7, card: s.id })),
-  { id: 'voie', name: 'Voie lactée', position: GALACTIC_CENTER, from: 22.6, to: 24.6 },
+  { id: 'voie', name: 'Milky Way', position: GALACTIC_CENTER, from: 22.6, to: 24.6 },
   ...localGroup.map(g => ({
     id: g.id, name: g.name, position: at(g), card: g.id,
     // The Magellanic Clouds are ten times closer than Andromeda.
     from: g.distance < 5e5 ? 21.2 : 22.1, to: g.distance < 5e5 ? 23.3 : 24.6,
   })),
-  { id: m87.id, name: 'M87* · Amas de la Vierge', position: M87_POSITION, ...m87.marker, card: m87.id },
+  { id: m87.id, name: 'M87* · Virgo Cluster', position: M87_POSITION, ...m87.marker, card: m87.id },
   ...featuredGalaxies.map(g => ({
     id: g.id, name: g.name, position: at(g), card: g.id,
     from: g.distance < 4e7 ? 23.2 : 23.9, to: 25.4,

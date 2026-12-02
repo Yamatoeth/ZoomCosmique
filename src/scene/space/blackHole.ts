@@ -1,12 +1,12 @@
 import { shaderMaterial } from '@react-three/drei'
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SphereGeometry } from 'three'
-import { smoothstep, visibility } from '../../core/scaleMath'
+import { SOLAR_ORBITS_FROM, smoothstep, visibility } from '../../core/scaleMath'
 import { sagittarius } from '../../data/blackHoles'
 import { noise, outputColor } from '../terrainShaders'
 
 export const blackHoleRadius = 1.48 // units of the horizon diameter, including the glow
 export const blackHoleFade = (L: number) => visibility(Math.log10(sagittarius.sizeMeters), L)
-  * smoothstep((L - 9.55) / .25) * (1 - smoothstep((L - 10.8) / .42))
+  * smoothstep((L - 9.55) / .25) * smoothstep((SOLAR_ORBITS_FROM - L) / .25)
 
 const Disk = shaderMaterial({ uOpacity: 1, uTime: 0 }, /* glsl */ `
   #include <common>

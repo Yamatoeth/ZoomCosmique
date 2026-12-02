@@ -39,14 +39,14 @@ export function DeepSkyLayer() {
   const markers = useMemo(() => {
     const cloud = new PointCloud()
     for (const e of entries) cloud.add(e.offset.x / LY, e.offset.y / LY, e.offset.z / LY, familyMarker[e.object.kind]!, 6.5, 1)
-    const points = cloud.build('Repères du ciel profond')
+    const points = cloud.build('Deep-sky markers')
     const group = new Group()
     group.add(points)
     return { group, points }
   }, [entries])
   const root = useMemo(() => {
     const group = new Group()
-    group.name = 'Ciel profond'
+    group.name = 'Deep sky'
     for (const e of entries) group.add(e.model.group)
     return group
   }, [entries])

@@ -4,7 +4,7 @@ import { SUN } from './anchors'
 
 export async function catalogueResponse(file: string) {
   const response = await fetch(`${import.meta.env.BASE_URL}data/${file}`)
-  if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error(`Catalogue indisponible : ${file}`)
+  if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error(`Catalog unavailable: ${file}`)
   return response
 }
 
@@ -12,10 +12,10 @@ export async function loadCatalogue(name: string, stride: number) {
   const response = await catalogueResponse(`${name}.bin`)
   const buffer = await response.arrayBuffer()
   if (!buffer.byteLength || buffer.byteLength > 3_000_000 || buffer.byteLength % (stride * 4) !== 0) {
-    throw new Error(`Taille du catalogue invalide : ${name}`)
+    throw new Error(`Invalid catalog size: ${name}`)
   }
   const rows = new Float32Array(buffer)
-  if (!rows.every(Number.isFinite)) throw new Error(`Catalogue invalide : ${name}`)
+  if (!rows.every(Number.isFinite)) throw new Error(`Invalid catalog: ${name}`)
   return rows
 }
 

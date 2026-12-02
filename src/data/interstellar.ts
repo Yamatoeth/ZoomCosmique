@@ -12,4 +12,4 @@ export type Ephemerides = {
   sedna: { eccentricity: number; inclination: number; node: number; perihelion: number; semimajorAU: number; aphelionAU: number }
 }
 
-export const horizonsSource = { title: 'Éphémérides NASA/JPL Horizons', url: 'https://ssd.jpl.nasa.gov/horizons/' }
+export const horizonsSource = { title: "NASA/JPL Horizons ephemerides", url: 'https://ssd.jpl.nasa.gov/horizons/' }

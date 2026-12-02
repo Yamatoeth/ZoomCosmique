@@ -285,7 +285,7 @@ function atom() {
     positions[i + 2] = equator * Math.sin(theta)
   }
   const marker = electronPoints(new Float32Array(3), true)
-  marker.name = 'Noyau d’hydrogène · repère'
+  marker.name = 'Hydrogen nucleus marker'
   g.add(electronPoints(positions), marker)
   g.userData.measure = 2
   return g

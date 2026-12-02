@@ -2,11 +2,17 @@ import { AU } from '../data/orbits'
 
 const LIGHT_YEAR = 9.4607e15
 
-/** Rounds to three significant figures, then formats with French separators. */
+/** Rounds to three significant figures, then formats with U.S. English separators. */
 function readable(value: number) {
   const digits = Math.max(0, 2 - Math.floor(Math.log10(Math.abs(value))))
   const rounded = Number(value.toPrecision(3))
-  return rounded.toLocaleString('fr-FR', { maximumFractionDigits: Math.min(digits, 2) })
+  return rounded.toLocaleString('en-US', { maximumFractionDigits: Math.min(digits, 2) })
+}
+
+export function formatYears(years: number) {
+  if (years >= 1e9) return `${readable(years / 1e9)} billion years`
+  if (years >= 1e6) return `${readable(years / 1e6)} million years`
+  return `${readable(years)} ${years === 1 ? 'year' : 'years'}`
 }
 
 export function formatScientific(value: number) {
@@ -30,11 +36,11 @@ export function formatLength(meters: number) {
   if (meters < 1) return `${readable(meters * 100)} cm`
   if (meters < 1e3) return `${readable(meters)} m`
   if (meters < 1.5e10) return `${readable(meters / 1e3)} km`
-  if (meters < .1 * LIGHT_YEAR) return `${readable(meters / AU)} UA`
+  if (meters < .1 * LIGHT_YEAR) return `${readable(meters / AU)} AU`
   const ly = meters / LIGHT_YEAR
-  if (ly >= 1e9) return `${readable(ly / 1e9)} milliards d’al`
-  if (ly >= 1e6) return `${readable(ly / 1e6)} millions d’al`
-  return `${readable(ly)} al`
+  if (ly >= 1e9) return `${readable(ly / 1e9)} billion ly`
+  if (ly >= 1e6) return `${readable(ly / 1e6)} million ly`
+  return `${readable(ly)} ly`
 }
 
 /** Largest 1, 2 or 5 × 10ⁿ length not above `meters`. */

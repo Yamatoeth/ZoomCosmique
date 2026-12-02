@@ -6,7 +6,7 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, LineBasicMaterial, LineLoop, LineSegments, Points, Vector3,
 } from 'three'
 import { J2000, orbitalEpoch, orbitPath, orbitPosition, planetElements, smallBodyElements } from '../../core/kepler'
-import { smoothstep } from '../../core/scaleMath'
+import { SOLAR_ORBITS_FROM, smoothstep } from '../../core/scaleMath'
 import { AU, orbits } from '../../data/orbits'
 import { familyColors, smallBodies, type SmallBodyOrbit } from '../../data/smallBodies'
 import { smallBodyOrbits } from './smallBodyData'
@@ -14,8 +14,8 @@ import { useScaleStore } from '../../state/useScaleStore'
 import { outputColor } from '../terrainShaders'
 import { spacePosition } from './layout'
 
-/** The orbital context fades in over this decade while comparisons fade out. */
-export const orbitalFade = (L: number) => smoothstep((L - 10) / 1)
+/** The orbital view begins once the Sagittarius A* comparison has faded out. */
+export const orbitalFade = (L: number) => smoothstep((L - SOLAR_ORBITS_FROM) / .4)
 
 const BELT_COUNT = 5000
 const SUN_INDEX = orbits.length
@@ -80,7 +80,7 @@ function glowPoints(count: number, fill: (i: number, color: Color) => [x: number
 
 function build() {
   const group = new Group()
-  group.name = 'Système solaire'
+  group.name = 'Solar System'
 
   // Real elliptical orbits (JPL approximate elements) at the page's reference date.
   const lines = orbits.map(orbit => {
@@ -90,7 +90,7 @@ function build() {
     const loop = new LineLoop(new BufferGeometry().setFromPoints(orbitPath(planetElements(orbit.id, orbitalEpoch))), material)
     loop.renderOrder = 19
     loop.frustumCulled = false
-    loop.name = `Orbite de ${orbit.name}`
+    loop.name = `Orbit of ${orbit.name}`
     group.add(loop)
     return { loop, material, base: orbit.id === 'terre' ? .75 : .5 }
   })
@@ -102,7 +102,7 @@ function build() {
     color.set(orbit.color)
     return [orbit.a, 0, 0, orbit.size, 1]
   })
-  bodies.name = 'Planètes'
+  bodies.name = 'Planets'
   group.add(bodies)
 
   let seed = 0x2f6b1d3
@@ -114,7 +114,7 @@ function build() {
     color.setHSL(.07 + .05 * random(), .22, .55 + .2 * random())
     return [a * Math.cos(angle), height, a * Math.sin(angle), 1.4 + 1.6 * random() ** 3, .35 + .4 * random()]
   })
-  belt.name = 'Ceinture d’astéroïdes'
+  belt.name = 'Asteroid Belt'
   group.add(belt)
 
   return { group, lines, bodies, belt, small: null as SmallBodyLayer | null }
@@ -130,7 +130,7 @@ interface SmallBodyLayer {
 /** Orbits, positions and comet tails of the small bodies, once their JPL elements are loaded. */
 function buildSmallBodies(data: Record<string, SmallBodyOrbit>): SmallBodyLayer {
   const group = new Group()
-  group.name = 'Petits corps'
+  group.name = 'Small bodies'
   const color = new Color()
   const orbitLines = smallBodies.map(body => {
     const orbit = data[body.id]
@@ -141,7 +141,7 @@ function buildSmallBodies(data: Record<string, SmallBodyOrbit>): SmallBodyLayer 
     const loop = new LineLoop(new BufferGeometry().setFromPoints(points), material)
     loop.renderOrder = 18
     loop.frustumCulled = false
-    loop.name = `Orbite de ${body.name}`
+    loop.name = `Orbit of ${body.name}`
     group.add(loop)
     return { loop, material }
   })
@@ -150,7 +150,7 @@ function buildSmallBodies(data: Record<string, SmallBodyOrbit>): SmallBodyLayer 
     c.copy(color.set(familyColors[body.family]))
     return [0, 0, 0, body.family === 'dwarf' ? 7 : 5.5, 0]
   })
-  points.name = 'Petits corps (positions)'
+  points.name = 'Small body positions'
   group.add(points)
   // Two segments per comet: a bright ion tail and a fainter, wider dust tail.
   const tailGeometry = new BufferGeometry()

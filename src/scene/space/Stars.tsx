@@ -118,14 +118,14 @@ function makeSky() {
     sizes[i] = .85 + 1.8 * random() ** 5 + 1.25 * random() ** 36
   }
 
-  const points = starPoints(directions, tints, sizes, 'Champ étoilé · Repli')
+  const points = starPoints(directions, tints, sizes, 'Star field · Fallback')
   const haze = new Galaxy({ transparent: true, blending: AdditiveBlending, side: BackSide, depthWrite: false })
   const shell = new Mesh(new SphereGeometry(900, 48, 32), haze)
-  shell.name = 'Voie lactée'
+  shell.name = 'Milky Way'
   shell.renderOrder = -8
   shell.frustumCulled = false
   const group = new Group()
-  group.name = 'Ciel profond'
+  group.name = 'Deep sky'
   group.renderOrder = -8
   group.add(shell, points)
   return { group, haze, shell, points, observed: null as ReturnType<typeof starPoints> | null, since: 0 }
@@ -158,7 +158,7 @@ function observedSky(rows: Float32Array) {
     tints.set(rows.subarray(row + 3, row + 6), i * 3)
     sizes[i] = rows[row + 6]!
   }
-  return starPoints(directions, tints, sizes, 'HYG · Étoiles visibles à l’œil nu')
+  return starPoints(directions, tints, sizes, 'HYG · Stars visible to the naked eye')
 }
 
 export function Stars() {

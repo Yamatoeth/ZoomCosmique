@@ -1,6 +1,8 @@
 export const MIN_L = -36
 export const MAX_L = 27.5
 export const COSMIC_CARD_FROM = 12.95
+// End the Sagittarius A* size comparison before showing the real planetary orbits.
+export const SOLAR_ORBITS_FROM = 10.8
 export const FOV = 50
 export const CAMERA_DISTANCE = 0.5 / Math.tan((FOV * Math.PI) / 360)
 export type WorldPoint = readonly [number, number, number]

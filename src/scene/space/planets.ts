@@ -68,7 +68,7 @@ export function createPlanet(id: string): Group {
     return group
   }
   const gas = gases[id]
-  if (!gas) throw new Error(`Corps planétaire inconnu : ${id}`)
+  if (!gas) throw new Error(`Unknown planetary body: ${id}`)
   const [dark, light, kind, seed, bands, strength, tilt] = gas
   const material = new Atmosphere()
   palette(material, dark, light, seed)

@@ -6,7 +6,7 @@ export const smallBodyOrbits = lazyCatalogue(async () => {
   const data = await (await catalogueResponse('petits-corps.json')).json() as Record<string, SmallBodyOrbit>
   for (const orbit of Object.values(data)) {
     if (![orbit.epoch, orbit.e, orbit.a, orbit.i, orbit.om, orbit.w, orbit.ma, orbit.n].every(Number.isFinite) || orbit.e >= 1) {
-      throw new Error('Orbites des petits corps invalides')
+      throw new Error('Invalid small-body orbits')
     }
   }
   return data
