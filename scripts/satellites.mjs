@@ -11,13 +11,19 @@ const epochJd = 2461372.5
 
 // [id in the site, Horizons body, planet centre]
 const moons = [
+  ['lune', '301', '399'],
   ['phobos', '401', '499'], ['deimos', '402', '499'],
   ['io', '501', '599'], ['europa', '502', '599'], ['ganymede', '503', '599'], ['callisto', '504', '599'],
+  ['amalthea', '505', '599'], ['thebe', '514', '599'], ['himalia', '506', '599'],
   ['mimas', '601', '699'], ['enceladus', '602', '699'], ['tethys', '603', '699'], ['dione', '604', '699'],
   ['rhea', '605', '699'], ['titan', '606', '699'], ['hyperion', '607', '699'], ['iapetus', '608', '699'], ['phoebe', '609', '699'],
+  ['janus', '610', '699'], ['epimetheus', '611', '699'], ['prometheus', '616', '699'], ['pandora', '617', '699'],
   ['miranda', '705', '799'], ['ariel', '701', '799'], ['umbriel', '702', '799'], ['titania', '703', '799'], ['oberon', '704', '799'],
   ['triton', '801', '899'], ['nereid', '802', '899'], ['proteus', '808', '899'],
+  ['larissa', '807', '899'], ['galatea', '806', '899'], ['despina', '805', '899'],
   ['charon', '901', '999'],
+  // Pluto's small moons circle the Pluto–Charon barycentre, not Pluto itself.
+  ['nix', '902', '9'], ['hydra', '903', '9'], ['kerberos', '904', '9'], ['styx', '905', '9'],
 ]
 
 // [id in the site, Horizons spacecraft]

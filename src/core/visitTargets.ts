@@ -13,7 +13,8 @@ import { orbitPosition, smallBodyElements } from './kepler'
 import { moons, parentNames } from '../data/moons'
 import { probes } from '../data/probes'
 import { satelliteData } from '../scene/space/smallBodyData'
-import { moonPosition, parentPosition, planetDiameter, planetName, probeOffset, visitablePlanets } from './solarPositions'
+import { JWST } from '../data/jwst'
+import { l2Position, moonPosition, parentPosition, planetDiameter, planetName, probeOffset, visitablePlanets } from './solarPositions'
 
 /**
  * Objects with a real position that the camera can fly to (“Go to object”).
@@ -70,6 +71,13 @@ for (const probe of probes) {
       const state = satelliteData()?.probes[probe.id]
       return state ? probeOffset(state, simulatedJd(), out).add(SUN) : null
     } })
+}
+
+// JWST: framed so that Earth, the Moon's orbit and L2 share the screen.
+{
+  const span = 3.4e9
+  add({ id: JWST.id, name: JWST.name, sizeMeters: span, scale: Math.log10(span) + .15, solarSystem: true,
+    position: out => l2Position(simulatedJd(), out) })
 }
 
 for (const object of deepSky) {

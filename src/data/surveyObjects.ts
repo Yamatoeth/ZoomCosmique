@@ -44,7 +44,7 @@ export interface SurveyObject {
 type Pulsar = [string, string, number, number, number | null, number | null]
 type Remnant = [string, string[], number, number, number | null, number | null, number | null]
 type PlanetRow = [string, number | null, number | null, number | null, number | null, number | null, number | null, number]
-type SystemRow = [string, number, number, number | null, string | null, number | null, number | null, PlanetRow[]]
+export type SystemRow = [string, number, number, number | null, string | null, number | null, number | null, PlanetRow[]]
 const known = new Map<string, SurveyObject>()
 export const surveyObject = (id: string) => known.get(id)
 
@@ -89,7 +89,7 @@ function remnant([designation, aliases, ra, dec, min, max, angular]: Remnant): S
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-function planetarySystem([host, ra, dec, parsecs, spectralType, temperature, stars, rows]: SystemRow, methods: string[]): SurveyObject {
+export function planetarySystem([host, ra, dec, parsecs, spectralType, temperature, stars, rows]: SystemRow, methods: string[]): SurveyObject {
   const distanceLy = parsecs ? parsecs * pcToLy : undefined
   const planets = rows.map(([name, radius, mass, period, axis, planetTemperature, year, method]) =>
     ({ name, radius, mass, period, axis, temperature: planetTemperature, year, method: methods[method] ?? 'Unknown' }))

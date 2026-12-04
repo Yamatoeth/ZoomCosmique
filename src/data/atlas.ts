@@ -10,6 +10,7 @@ import { familyNames, smallBodies } from './smallBodies'
 import { surveyObject, type Exoplanet, type SurveyFamily, type SurveyObject } from './surveyObjects'
 import { MOON_SOURCE, moons, moonsOf, parentNames } from './moons'
 import { PROBE_SOURCE, probes } from './probes'
+import { JWST } from './jwst'
 
 /**
  * The atlas: every object of the site in one searchable list, grouped by family.
@@ -84,6 +85,12 @@ const fromProbes: AtlasEntry[] = probes.map(p => ({
   card: { caption: `Spacecraft · launched ${p.launch}`, fact: `${p.fact} The marker extrapolates its JPL Horizons state vector from November 28, 2026 at constant velocity.`, source: PROBE_SOURCE },
 }))
 
+const fromJwst: AtlasEntry = {
+  id: JWST.id, name: JWST.name, designations: ['JWST', 'Webb'], family: 'spacecraft', sizeMeters: JWST.sizeMeters, visit: true,
+  related: ['terre', 'lune'],
+  card: { caption: `Space telescope at the Sun–Earth L2 point · launched ${JWST.launch}`, measure: 'Sunshield length', fact: JWST.fact, source: JWST.source },
+}
+
 const fromSmallBodies: AtlasEntry[] = smallBodies.map(b => ({
   id: b.id, name: b.name, family: b.family, sizeMeters: b.diameterKm * 1000, visit: true, related: moonsOf(b.id).map(moon => moon.id),
   card: { caption: familyNames[b.family], measure: 'Mean diameter', fact: b.fact, source: b.source },
@@ -140,7 +147,7 @@ const fromNearbyStars: AtlasEntry[] = nearbyStars.map(star => {
 })
 
 const seen = new Set<string>()
-export const atlas: readonly AtlasEntry[] = [...fromObjects, ...fromMoons, ...fromProbes, ...fromSmallBodies, ...fromDeepSky, ...fromGalaxies, ...fromFeaturedGalaxies, ...fromCosmicFeatures, ...fromNearbyStars]
+export const atlas: readonly AtlasEntry[] = [...fromObjects, ...fromMoons, ...fromProbes, fromJwst, ...fromSmallBodies, ...fromDeepSky, ...fromGalaxies, ...fromFeaturedGalaxies, ...fromCosmicFeatures, ...fromNearbyStars]
   .filter(e => !seen.has(e.id) && seen.add(e.id))
 
 const atlasById = new Map(atlas.map(entry => [entry.id, entry]))
@@ -178,6 +185,7 @@ for (const entry of atlas) {
 
 /** Curated entries get a static page at /objects/<English slug>/ (see site/objects.ts). */
 export const objectPageSlug = (id: string) => pageSlugs.get(id) ?? null
+export const objectPageSlugs: ReadonlySet<string> = new Set(pageSlugs.values())
 
 function editDistance(a: string, b: string) {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i)

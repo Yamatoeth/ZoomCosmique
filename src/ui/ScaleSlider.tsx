@@ -6,11 +6,15 @@ import { frameScale, useScaleStore } from '../state/useScaleStore'
 
 const ticks = Array.from({ length: Math.floor(MAX_L) - MIN_L + 1 }, (_, i) => MIN_L + i)
 const namedStops: Readonly<Record<string, string>> = { planck: 'Planck', terre: 'Earth', voielactee: 'Milky Way', univers: 'Universe' }
-const landmarks = ['univers', 'voielactee', 'proxima-distance', 'terre', 'humain', 'globule', 'quark', 'planck'].map(id => ({
+// The four extra stops are hidden when the bar is short, so the main ones keep their room.
+const minorStops = new Set(['groupelocal', 'soleil', 'atome', 'proton'])
+const landmarks = ['univers', 'groupelocal', 'voielactee', 'proxima-distance', 'soleil', 'terre', 'humain', 'globule', 'atome', 'proton', 'quark', 'planck'].map(id => ({
   name: objects.find(object => object.id === id)!.name,
   scale: frameScale(id)!,
   shortName: namedStops[id],
+  minor: minorStops.has(id),
 }))
+const majorIndex = (i: number) => landmarks.slice(0, i).filter(landmark => !landmark.minor).length
 const bands = [...worlds].reverse().map((world, i) =>
   `${world.color} ${scalePercent(worlds[worlds.length - i]?.from ?? MAX_L)}% ${scalePercent(world.from)}%`
 )
@@ -60,15 +64,15 @@ export function ScaleSlider() {
     <div className="slider-landmarks" role="group" aria-label="Zoom landmarks" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setShown(null)
     }}>
-      {landmarks.map((landmark, i) => <button type="button" key={landmark.name} aria-label={landmark.name}
-        className={`landmark${landmark.shortName ? ' landmark-key' : ''}${shown === i ? ' shown' : ''}`}
+      {landmarks.map((landmark, i) => <button type="button" key={landmark.name} aria-label={landmark.name} title={horizontal ? undefined : landmark.name}
+        className={`landmark${landmark.shortName ? ' landmark-key' : ''}${landmark.minor ? ' landmark-minor' : ''}${shown === i ? ' shown' : ''}`}
         style={{
           '--landmark-y': `${scalePercent(landmark.scale)}%`,
-          '--landmark-compact-y': `calc(${Math.floor(i / 2) * 44}px + (100% - 176px) * ${scalePercent(landmark.scale) / 100})`,
+          '--landmark-compact-y': `calc(${Math.floor(majorIndex(i) / 2) * 44}px + (100% - 176px) * ${scalePercent(landmark.scale) / 100})`,
         } as CSSProperties}
         onClick={() => { jumpTo(landmark.scale); setShown(i) }}>
         <span aria-hidden="true" className="landmark-dot" />
-        <span aria-hidden="true" className="landmark-name" data-hud-block>{horizontal ? landmark.shortName : landmark.name}</span>
+        {horizontal && <span aria-hidden="true" className="landmark-name" data-hud-block>{landmark.shortName}</span>}
       </button>)}
     </div>
     <select className="mode slider-compact" data-hud-block aria-label="All zoom landmarks" value="" onChange={event => jumpTo(Number(event.target.value))}>

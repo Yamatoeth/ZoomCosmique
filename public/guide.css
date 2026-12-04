@@ -74,3 +74,5 @@ body:has(.site-startup) { margin: 0; background: #091514; }
   .guide-section th, .guide-section td { font-size: .86rem; padding-inline-end: .32rem; }
   .guide-section td:nth-child(2) { white-space: normal; }
 }
+.object-note { color: var(--soft); font-size: .9rem; }
+.guide-section:has(> table) { overflow-x: auto; }

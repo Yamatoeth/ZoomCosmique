@@ -7,8 +7,8 @@ import { satelliteData, smallBodyOrbits } from '../scene/space/smallBodyData'
 import { equatorialToScene } from './galactic'
 import { orbitPosition, planetElements, smallBodyElements } from './kepler'
 
-/** Planets shown at their real positions with a 3D model (Earth keeps its dedicated view). */
-export const visitablePlanets = ['mercure', 'venus', 'mars', 'jupiter', 'saturne', 'uranus', 'neptune'] as const
+/** Planets shown at their real positions with a 3D model. Earth also keeps its dedicated comparison view. */
+export const visitablePlanets = ['mercure', 'venus', 'terre', 'mars', 'jupiter', 'saturne', 'uranus', 'neptune'] as const
 export type VisitablePlanet = typeof visitablePlanets[number]
 
 export const planetDiameter = (id: string) => objects.find(object => object.id === id)!.sizeMeters
@@ -27,6 +27,15 @@ export function parentPosition(parent: MoonParent | VisitablePlanet, jd: number,
 /** Offset of a moon from its planet's centre, in metres (ecliptic J2000, two-body propagation). */
 export function moonOffset(orbit: MoonOrbit, jd: number, out: Vector3) {
   return orbitPosition({ a: orbit.aKm * 1000, e: orbit.e, i: orbit.i, om: orbit.om, w: orbit.w, M: orbit.ma + orbit.n * (jd - orbit.epoch) }, out)
+}
+
+/** Distance from Earth to the Sun–Earth L2 point, in metres. */
+export const L2_DISTANCE = 1.5e9
+const earth = new Vector3()
+/** The Sun–Earth L2 point, 1.5 million km beyond Earth on the line from the Sun (JWST's halo orbit is centred on it). */
+export function l2Position(jd: number, out: Vector3) {
+  parentPosition('terre', jd, earth)
+  return out.copy(earth).sub(SUN).normalize().multiplyScalar(L2_DISTANCE).add(earth)
 }
 
 const parent = new Vector3()

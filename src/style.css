@@ -294,6 +294,7 @@ button.ground-tag:hover { background: var(--hover); }
 .small-comet { border-left-color: #9fd4ff; }
 .small-dwarf { border-left-color: #e7c8a8; }
 .moon-tag { border-left-color: #9fc4d8; }
+.jwst-tag { border-left-color: #ffd27a; }
 .planet-table { max-height: 220px; overflow: auto; margin: var(--space-2) 0; }
 .planet-table table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .planet-table caption { text-align: left; padding-bottom: var(--space-1); }
@@ -354,6 +355,7 @@ kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; }
 @media (min-width: 651px) {
   @container scale-navigation (height < 326px) {
     .landmark { top: var(--landmark-compact-y); }
+    .landmark-minor { display: none; }
   }
   @container scale-navigation (height < 204px) {
     .slider-landmarks { display: none; }

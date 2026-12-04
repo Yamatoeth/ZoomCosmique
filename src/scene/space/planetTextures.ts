@@ -2,7 +2,9 @@ import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture, type ShaderMater
 import { smoothstep } from '../../core/scaleMath'
 
 export const textureUniforms = { uMap: null, uMapMix: 0 }
-export const texturedPlanets = new Set(['lune', 'mars', 'jupiter'])
+export const texturedPlanets = new Set(['lune', 'mars', 'jupiter', 'terre', 'europa', 'titan'])
+/** File name of a body's surface map in public/textures. */
+export const textureId = (id: string) => id === 'terre' ? 'terre-jour' : id
 
 type Entry = { texture?: Texture; readyAt: number }
 const textures = new Map<string, Entry>()

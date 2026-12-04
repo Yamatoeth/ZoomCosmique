@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import { orbits } from '../data/orbits'
 import { familyNames, smallBodies } from '../data/smallBodies'
 import { moons, parentNames } from '../data/moons'
+import { JWST } from '../data/jwst'
 import { useScaleStore } from '../state/useScaleStore'
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
@@ -21,5 +22,9 @@ export function OrbitalLabels({ element }: { element: RefObject<HTMLDivElement> 
       onClick={() => select(m.id)} title={`Moon of ${parentNames[m.parent]}`}>
       {m.name}<small>{parentNames[m.parent]}</small>
     </button>)}
+    <button type="button" className="ground-tag orbit-tag small-tag moon-tag jwst-tag" data-moon={JWST.id}
+      onClick={() => visitTo(JWST.id)} title="Space telescope at the Sun–Earth L2 point · click to visit">
+      JWST<small>Sun–Earth L2</small>
+    </button>
   </div>
 }

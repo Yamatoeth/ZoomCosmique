@@ -14,6 +14,10 @@ const Ring = shaderMaterial(uniforms, planetVertex, ringFragment)
 type RockProfile = readonly [dark: string, light: string, kind: number, seed: number]
 const rocks: Record<string, RockProfile> = {
   lune: ['#45484e', '#c4c4bf', 0, 2.8],
+  // Earth at its real place in orbit (the comparison globe has its own shaders), and mapped moons.
+  terre: ['#1d3550', '#6d8fb0', 0, 3.3],
+  europa: ['#8f877b', '#e6ddcc', 0, 5.1],
+  titan: ['#7a5326', '#d9a24e', 0, 9.3],
   mercure: ['#5f554a', '#bfafa0', 1, 18.6],
   mars: ['#593229', '#dc8250', 2, 37.1],
   halley: ['#262222', '#79655b', 4, 14.7],
