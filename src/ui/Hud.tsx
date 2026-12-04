@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { formatLength, formatScientific, niceLength } from '../core/units'
 import { DEEP_MICRO_FROM, worldIndex, worlds } from '../core/worlds'
 import { objects } from '../data/objects'
-import { tourStops } from '../data/tour'
+import { tourChapterAt, tourChapters, tourStops } from '../data/tour'
 import { useScaleStore } from '../state/useScaleStore'
 import { blackHoleFade } from '../scene/space/blackHole'
 import { ScaleSlider } from './ScaleSlider'
 import { SoundToggle } from './SoundToggle'
 import { Credits } from './Credits'
 import { Catalogue } from './Catalogue'
+import { Layers } from './Layers'
 import { SurveyLegend } from './SurveyLegend'
 import { VisitBar } from './VisitBar'
 import { visitTarget } from '../core/visitTargets'
@@ -17,6 +18,7 @@ import { InfoCard } from './InfoCard'
 import { Intro } from './Intro'
 import { Subtitles } from './Subtitles'
 import { useGuidedTour } from './useGuidedTour'
+import { TimeControls } from './TimeControls'
 import { useNarration } from './useNarration'
 
 const comparisons = [
@@ -38,7 +40,6 @@ const references = comparisons.map(([id, singular, plural]) => ({
 }))
 const protonSize = objects.find(object => object.id === 'proton')!.sizeMeters
 const prettyRatio = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 })
-const chapters = worlds.map((_, chapter) => tourStops.filter(stop => worldIndex(stop.scale) === chapter).length)
 const sizeComparison = 'Size comparison'
 
 function ScaleReadout({ calibration }: { calibration: boolean }) {
@@ -89,18 +90,16 @@ function TourControls() {
   const paused = useScaleStore(s => s.tourPaused)
   const seek = useScaleStore(s => s.seekTourStop)
   const toggle = useScaleStore(s => s.toggleTourPause)
-  const chapter = worldIndex(tourStops[index]!.scale)
-  const world = worlds[chapter]!
+  const current = tourChapterAt(index)
   const stopName = objects.find(o => o.id === tourStops[index]!.id)!.name
   return <section className="tour-controls" aria-label="Tour controls" data-hud-block>
-    <div className="chapters" role="progressbar" aria-label="Tour progress" aria-valuemin={1}
-      aria-valuemax={tourStops.length} aria-valuenow={index + 1} aria-valuetext={`${tourStops[index]!.narration === 'sagittarius-a' ? sizeComparison : world.name}, stop ${index + 1} of ${tourStops.length}`}>
-      {worlds.map((world, i) => {
-        const start = chapters.slice(0, i).reduce((sum, count) => sum + count, 0)
-        const fill = Math.max(0, Math.min(1, (index + 1 - start) / chapters[i]!))
-        return <span key={world.name} className={i === chapter ? 'chapter current' : 'chapter'} style={{ color: world.color }}>
+    <div className="chapters" style={{ gridTemplateColumns: `repeat(${tourChapters.length}, minmax(0, 1fr))` }} role="progressbar" aria-label="Tour progress" aria-valuemin={1}
+      aria-valuemax={tourStops.length} aria-valuenow={index + 1} aria-valuetext={`${tourStops[index]!.narration === 'sagittarius-a' ? sizeComparison : current.name}, stop ${index + 1} of ${tourStops.length}`}>
+      {tourChapters.map(chapter => {
+        const fill = Math.max(0, Math.min(1, (index + 1 - chapter.start) / chapter.count))
+        return <span key={chapter.start} className={chapter === current ? 'chapter current' : 'chapter'} style={{ color: chapter.color }}>
           <span className="chapter-track"><i style={{ width: `${fill * 100}%` }} /></span>
-          <span className="chapter-name">{world.short}</span>
+          <span className="chapter-name">{chapter.short}</span>
         </span>
       })}
     </div>
@@ -122,30 +121,12 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
     const index = target ? (target.solarSystem ? 3 : worldIndex(Math.max(target.scale + 2, 14))) : worldIndex(s.L)
     return worlds[index]!
   })
-  const comparingSizes = useScaleStore(s => blackHoleFade(s.L) > 0)
+  const comparingSizes = useScaleStore(s => !s.visit && blackHoleFade(s.L) > 0)
   const worldName = comparingSizes ? sizeComparison : world.name
   const touring = useScaleStore(s => s.touring)
   const setTouring = useScaleStore(s => s.setTouring)
-  const [hint, setHint] = useState(false)
   const narration = useNarration(!calibration)
   useGuidedTour(!calibration, narration.controls)
-
-  const showHint = () => {
-    try {
-      if (localStorage.getItem('zoom-cosmique-hint')) return
-      localStorage.setItem('zoom-cosmique-hint', '1')
-    } catch { /* The hint still works with storage disabled. */ }
-    if (!useScaleStore.getState().touring) setHint(true)
-  }
-  useEffect(() => {
-    if (!hint) return
-    const dismiss = () => setHint(false)
-    const timeout = window.setTimeout(dismiss, 6500)
-    const unsubscribe = useScaleStore.subscribe((state, previous) => {
-      if (state.targetL !== previous.targetL || state.touring) dismiss()
-    })
-    return () => { window.clearTimeout(timeout); unsubscribe() }
-  }, [hint])
 
   return <div className="hud">
     <header className="hud-header" data-hud-block>
@@ -157,10 +138,13 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
       </div>
       <nav aria-label="Controls">
         {!calibration && <button type="button" className="mode tour-button" aria-pressed={touring}
-          onClick={() => setTouring(!touring)}>
-          <span aria-hidden="true">{touring ? '■' : '▶'}</span>{touring ? 'End tour' : 'Guided tour'}
+          aria-label={touring ? 'End tour' : 'Guided tour'} onClick={() => setTouring(!touring)}>
+          <span aria-hidden="true">{touring ? '■' : '▶'}</span>
+          <span className="tour-label">{touring ? 'End tour' : 'Guided tour'}</span>
+          <span className="tour-label-short" aria-hidden="true">{touring ? 'End' : 'Tour'}</span>
         </button>}
         {!calibration && <Catalogue />}
+        {!calibration && <Layers />}
         {!calibration && <SoundToggle narration={narration} />}
         <Help calibration={calibration} />
         <Credits />
@@ -172,19 +156,16 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
     {!calibration && <div className="hud-status"><VisitBar /></div>}
     <div className="hud-stage">
       <div className="viewport" aria-hidden="true"><i /><i /><i /><i /></div>
-      {!calibration && <ScaleSlider />}
       {!calibration && <SurveyLegend />}
-      {hint && !touring && <div className="first-hint" data-hud-block>
-        <span className="desktop">Scroll to zoom and drag to rotate</span>
-        <span className="touch">Pinch to zoom and drag to rotate</span>
-      </div>}
     </div>
+    {!calibration && !skipIntro && <Intro />}
+    {!calibration && <ScaleSlider />}
     {!calibration && <InfoCard />}
     {!calibration && <Subtitles text={narration.text} />}
     <footer className="hud-footer">
       <ScaleReadout calibration={calibration} />
+      {!calibration && <TimeControls />}
       {touring && <TourControls />}
     </footer>
-    {!calibration && !skipIntro && <Intro onStart={showHint} />}
   </div>
 }

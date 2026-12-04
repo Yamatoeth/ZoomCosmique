@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SphereGeometry, SpriteMaterial, Sprite, Vector3, CanvasTexture } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { orbitalEpoch, orbitPosition, smallBodyElements } from '../../core/kepler'
+import { orbitPosition, smallBodyElements } from '../../core/kepler'
+import { simulatedJd } from '../../state/useTimeStore'
 import { visibility } from '../../core/scaleMath'
 import { AU } from '../../data/orbits'
 import { smallBodies, type SmallBody } from '../../data/smallBodies'
@@ -91,7 +92,7 @@ export function SmallBodyModels() {
       const opacity = orbit && !hiddenFamilies.includes(m.body.family) ? visibility(Math.log10(size), L) : 0
       m.group.visible = opacity > 0
       if (!orbit || !m.group.visible) continue
-      orbitPosition(smallBodyElements(orbit, orbitalEpoch), point)
+      orbitPosition(smallBodyElements(orbit, simulatedJd()), point)
       // A comet only grows a coma within a few astronomical units of the Sun.
       const activity = Math.min(1, Math.max(0, (4 - point.length()) / 2.5))
       point.multiplyScalar(AU).add(SUN)

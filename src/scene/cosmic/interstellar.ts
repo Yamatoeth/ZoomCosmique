@@ -21,10 +21,18 @@ export const loadEphemerides = lazyCatalogue(async () => {
   return { voyager, sedna }
 })
 
-export function voyagerMarker(voyager: Ephemerides['voyager']) {
-  const seconds = (Date.now() - Date.parse(voyager.epoch)) / 1000
+/** Saturn flyby, 1980-11-12. Afterwards Voyager 1 coasts on a nearly straight escape path. */
+export const VOYAGER_ESCAPE_JD = 2_444_555.5
+
+/** Offset from the Sun in metres at a Julian date, extrapolated linearly from the JPL Horizons state vector. */
+export function voyagerOffset(voyager: Ephemerides['voyager'], jd: number, out = new Vector3()) {
+  const seconds = ((jd - 2_440_587.5) * 86_400_000 - Date.parse(voyager.epoch)) / 1000
   const [x, y, z] = voyager.positionKm.map((value, i) => value + voyager.velocityKmS[i]! * seconds)
-  const offset = new Vector3(...equatorialToScene(x!, y!, z!)).multiplyScalar(1000)
+  return out.set(...equatorialToScene(x!, y!, z!)).multiplyScalar(1000)
+}
+
+export function voyagerMarker(voyager: Ephemerides['voyager'], jd: number) {
+  const offset = voyagerOffset(voyager, jd)
   const cloud = new PointCloud()
   cloud.add(0, 0, 0, '#ffcc84', 11, .96)
   return { offset, points: cloud.build('Voyager 1') }

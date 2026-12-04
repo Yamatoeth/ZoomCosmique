@@ -4,6 +4,7 @@ import { HELIOPAUSE, LOCAL_CLOUD_RADIUS, PROXIMA_DISTANCE } from '../../data/int
 import { AU } from '../../data/orbits'
 import type { CosmicKind } from '../../data/objects'
 import { spacePosition } from '../space/layout'
+import { probes } from '../../data/probes'
 
 /** The Sun, origin of every sky position (metres, scene frame). */
 export const SUN = spacePosition('soleil').clone()
@@ -17,8 +18,15 @@ export const BETELGEUSE = SUN.clone().add(skyPosition(betelgeuse))
 export const PROXIMA = SUN.clone().add(skyPosition(nearbyStars.find(star => star.id === 'proxima')!))
 export const PROXIMA_MIDPOINT = SUN.clone().lerp(PROXIMA, .5)
 export const VOYAGER = SUN.clone(), SEDNA_APHELION_POSITION = SUN.clone()
+/** Outbound spacecraft, moved with the simulated date. */
+export const PROBES: Record<string, Vector3> = Object.fromEntries(probes.map(probe => [probe.id, SUN.clone()]))
 const sednaCenter = new Vector3()
 let ephemeridesReadyAt: number | undefined
+
+/** Moves Voyager 1 as the simulated date changes. */
+export function moveVoyager(voyagerOffset: Vector3) {
+  VOYAGER.copy(SUN).add(voyagerOffset)
+}
 
 export function setEphemerisAnchors(voyagerOffset: Vector3, sednaOffsetAU: Vector3, aphelionAU: Vector3) {
   VOYAGER.copy(SUN).add(voyagerOffset)

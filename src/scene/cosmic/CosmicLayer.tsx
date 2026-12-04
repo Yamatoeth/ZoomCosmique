@@ -12,11 +12,15 @@ import { objects } from '../../data/objects'
 import { HELIOPAUSE, LOCAL_CLOUD_RADIUS } from '../../data/interstellar'
 import { AU } from '../../data/orbits'
 import { m87, sagittarius } from '../../data/blackHoles'
-import { ephemeridesBlend, GALACTIC_CENTER, M87_POSITION, PROXIMA, setEphemerisAnchors, SUN, VOYAGER } from './anchors'
+import { ephemeridesBlend, GALACTIC_CENTER, M87_POSITION, moveVoyager, PROBES, PROXIMA, setEphemerisAnchors, SUN, VOYAGER } from './anchors'
+import { probes } from '../../data/probes'
+import { probeOffset } from '../../core/solarPositions'
+import { satelliteData } from '../space/smallBodyData'
+import { simulatedJd } from '../../state/useTimeStore'
 import { cosmicLabels } from './labels'
 import { lazyCatalogue, loadCatalogue, loadStarPositions } from './catalogues'
 import { cosmicWeb, discGlow, irregular, microwaveSphere, PointCloud, random, spheroid, spiralDisc, tiltTo, gaussian } from './builders'
-import { heliosphere, loadEphemerides, localCloud, sednaOrbit, voyagerMarker } from './interstellar'
+import { heliosphere, loadEphemerides, localCloud, sednaOrbit, VOYAGER_ESCAPE_JD, voyagerMarker, voyagerOffset } from './interstellar'
 import { cosmicFeatureModel } from './featureModels'
 
 /** Fade in over [a, b], out over [c, d]. */
@@ -115,7 +119,16 @@ function build() {
   const closest = PROXIMA.clone().sub(SUN).divideScalar(LY)
   const proximaEndpoint = new PointCloud()
   proximaEndpoint.add(closest.x, closest.y, closest.z, '#ff995f', 6.2, .88)
-  const voyager = layer('Voyager 1', VOYAGER, AU, L => ephemeridesBlend() * band(L, 12.93, 13.3, 14.25, 14.65), [])
+  // Before its Saturn flyby, Voyager 1 was not yet on the straight path extrapolated here.
+  const voyager = layer('Voyager 1', VOYAGER, AU, L => (simulatedJd() >= VOYAGER_ESCAPE_JD ? 1 : 0)
+    * ephemeridesBlend() * band(L, 12.93, 13.3, 14.25, 14.65), [])
+  // Other outbound spacecraft, hidden before their last planetary flyby or while their states load.
+  const probeLayers = probes.map(probe => {
+    const marker = new PointCloud()
+    marker.add(0, 0, 0, probe.color, 9, .95)
+    return { ...layer(probe.name, PROBES[probe.id]!, AU, L => (satelliteData() && simulatedJd() >= probe.escapeJd ? 1 : 0)
+      * band(L, 12.8, 13.15, 14.15, 14.55), [marker.build(probe.name)]), visitId: probe.id }
+  })
   const sedna = layer('Orbite de Sedna', SUN, AU, L => ephemeridesBlend() * band(L, 13.43, 13.9, 14.61, 15.12), [])
 
   // The Milky Way around its centre (kly). The Sun sits 26 kly towards −X,
@@ -219,6 +232,7 @@ function build() {
   const layers = [
     layer('Heliosphere', SUN, HELIOPAUSE, L => band(L, COSMIC_CARD_FROM, 13.32, 13.84, 14.36), [heliosphere()], 'heliosphere'),
     voyager,
+    ...probeLayers,
     sedna,
     layer('Oort Cloud', SUN, LY, L => band(L, 14.6, 15.4, 17.2, 18), [oort.build('Oort Cloud')], 'oort'),
     layer('Distance from the Sun to Proxima Centauri', SUN, LY, L => band(L, 16.15, 16.53, 16.95, 17.31), [proximaEndpoint.build('Proxima Centauri')]),
@@ -248,6 +262,8 @@ function build() {
 
 interface Rect { left: number; top: number; right: number; bottom: number }
 
+const voyagerPoint = new Vector3()
+
 export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
   const { layers, voyager, sedna } = useMemo(build, [])
   const tags = useRef<(HTMLElement | null)[]>([])
@@ -275,13 +291,22 @@ export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
     if (L > 12.15 && L < 15.12 && voyager.materials.length === 0) {
       const data = loadEphemerides()
       if (data) {
-        const marker = voyagerMarker(data.voyager), path = sednaOrbit(data.sedna)
+        const marker = voyagerMarker(data.voyager, simulatedJd()), path = sednaOrbit(data.sedna)
         setEphemerisAnchors(marker.offset, path.center, path.aphelion)
         voyager.group.add(marker.points)
         voyager.materials.push(marker.points.material)
         sedna.group.add(path.orbit)
         sedna.materials.push(path.orbit.material)
       }
+    }
+    const satellites = satelliteData()
+    if (satellites) for (const probe of probes) {
+      const state = satellites.probes[probe.id]
+      if (state) PROBES[probe.id]!.copy(SUN).add(probeOffset(state, simulatedJd(), voyagerPoint))
+    }
+    if (voyager.materials.length > 0) {
+      const data = loadEphemerides()
+      if (data) moveVoyager(voyagerOffset(data.voyager, simulatedJd(), voyagerPoint))
     }
     const starPositions = (L >= 14.8 && L < 19.6) || visit ? loadStarPositions() : undefined
     // Visiting a galaxy of the Local Group keeps its layer lit at the galaxy's own scale.
@@ -343,7 +368,8 @@ export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
       const visited = label.card && visit?.id === label.card ? visitWeight : 0
       const filtered = label.family !== undefined && hiddenFamilies.includes(label.family)
       let alpha = filtered ? 0 : Math.max(visited,
-        band(L, label.from, label.from + ramp, label.to - ramp, label.to) * (label.ephemeris ? ephemeridesBlend() : 1))
+        band(L, label.from, label.from + ramp, label.to - ramp, label.to) * (label.ephemeris ? ephemeridesBlend() : 1)
+        * (label.escapeJd !== undefined && (simulatedJd() < label.escapeJd || (label.id !== 'voyager-1' && !satelliteData())) ? 0 : 1))
       if (alpha > 0) {
         const position = starPositions?.get(label.id) ?? label.position
         point.set((position.x - focusWorld[0]) / unit, (position.y - focusWorld[1]) / unit, (position.z - focusWorld[2]) / unit)

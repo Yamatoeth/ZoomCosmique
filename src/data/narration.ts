@@ -2,7 +2,7 @@ import { DEEP_MICRO_FROM, worlds } from '../core/worlds'
 import type { tourStops } from './tour'
 
 export const tourNarration = {
-  planck: "The Planck length is a theoretical scale where quantum gravity could become important. The foam on screen illustrates that idea.",
+  planck: "The Planck length is a theoretical scale where quantum gravity could become important. The foam illustrates that idea. The hiker is about 10³⁵ times larger. This is where the tour ends.",
   corde: "This loop illustrates a hypothetical string. None has been observed. We show it here at a few Planck lengths.",
   unification: "At this theoretical scale, some models predict that three interactions converge. The three colors illustrate that idea.",
   neutrino: "The neutrino’s size is unknown. Its equivalent radius comes from the scattering cross section for a 1 MeV neutrino and an electron.",
@@ -17,8 +17,9 @@ export const tourNarration = {
   globule: "This flexible disk carries oxygen and can change shape to squeeze through narrower capillaries.",
   tardigrade: "A tardigrade measures a fraction of a millimeter. Some tardigrades survive extreme conditions by drying out almost completely.",
   fourmi: "At just a few millimeters long, this ant can carry several times its own weight.",
-  telephone: "We return to a familiar scale with the hiker’s 15-centimeter phone.",
-  humain: "Our descent began near the hiker’s boots. Now we’re back at human scale.",
+  telephone: "The hiker’s 15-centimeter phone is the first step down.",
+  humain: "We start beside a hiker 1.70 meters tall. Every scale on this tour is measured against them. Let’s head out into space.",
+  'humain-retour': "We are back beside the hiker. The observable universe is about 5 × 10²⁶ times their height. Now let’s go the other way, into the very small.",
   trex: "This tyrannosaur matches the size of SUE, whose skeleton is about 12 meters long.",
   diplodocus: "From snout to tail, Carnegie Museum’s Diplodocus stretches about 26 meters.",
   baleine: "The blue whale shown here is a few meters longer than the Diplodocus. It swims by beating its tail up and down.",

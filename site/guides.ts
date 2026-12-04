@@ -1,7 +1,7 @@
 export const name = 'Tiny to Cosmic'
 export const origin = 'https://tinytocosmic.com'
-export const homeTitle = 'Tiny to Cosmic | Scale of the Universe in 3D'
-export const homeDescription = 'Compare sizes from the Planck scale to the observable universe in an interactive 3D atlas. Explore real galaxies, pulsars and quasars, and read the science behind the scales.'
+export const homeTitle = 'Tiny to Cosmic | Explore the Universe in 3D'
+export const homeDescription = 'Explore the universe in an interactive 3D atlas: planets on their real orbits, nearby stars, the Milky Way and real galaxies, pulsars and quasars. Then zoom into the atom to see where humans fit.'
 
 const pandaImage = {
   path: '/photos/observations/pandore.webp',
@@ -116,12 +116,14 @@ export const guides: readonly Guide[] = [
     summary: 'Tiny to Cosmic combines public astronomical catalogs, documented calculations and illustrative 3D models. Object cards name their sources and give the measurement or estimate used by the explorer.',
     action: ['/', 'Open the interactive atlas'],
     sections: [
-      ['Positions and catalog coverage', `<p>Nearby stars come from HYG. The 2MASS Redshift Survey maps nearby galaxies. Galactic pulsars use ATNF via NASA HEASARC, and supernova remnants use SNRcat. The explorer plots these Galactic sources in 3D when a distance estimate is available. The DESI layer uses an independently selectable sample of spectroscopic targets.</p>`],
+      ['Positions and catalog coverage', `<p>Planets follow JPL’s approximate Keplerian elements. Major moons use osculating elements from JPL Horizons, and the outbound spacecraft use Horizons state vectors extrapolated in a straight line after their last planetary flyby. Exoplanet systems come from the NASA Exoplanet Archive’s Planetary Systems Composite Parameters table. Nearby stars come from HYG. The 2MASS Redshift Survey maps nearby galaxies. Galactic pulsars use ATNF via NASA HEASARC, and supernova remnants use SNRcat. The explorer plots these Galactic sources in 3D when a distance estimate is available. The DESI layer uses an independently selectable sample of spectroscopic targets.</p>`],
       ['Calculating model distances', `<p>For DESI, Tiny to Cosmic converts spectroscopic redshift to comoving distance and lookback time under a flat ΛCDM model with H₀ = 67.4 km/s/Mpc and Ωₘ = 0.315. It rotates sky directions from equatorial coordinates into the scene’s Galactic frame. The visual sample uses fixed quotas per tracer type and sky region and omits repeated target identifiers.</p>`],
       ['Recognizing illustrations', `<p>Photographs display their image credits. The diffuse Milky Way, the illustrated cosmic web and the 3D appearance of many individual objects use procedural visuals. A measured direction or distance can accompany an illustrative rendering. At subatomic scales some cards display limits or theoretical lengths, identified on the card.</p>`],
     ],
     links: [desi, scale, planck],
     sources: [
+      ['NASA/JPL Horizons', 'https://ssd.jpl.nasa.gov/horizons/'],
+      ['NASA Exoplanet Archive', 'https://exoplanetarchive.ipac.caltech.edu/'],
       ['HYG Database', 'https://github.com/astronexus/HYG-Database'],
       ['NASA HEASARC · 2MASS Redshift Survey', 'https://heasarc.gsfc.nasa.gov/W3Browse/galaxy-catalog/twomassrsc.html'],
       ['NASA HEASARC · ATNF pulsar catalog', 'https://heasarc.gsfc.nasa.gov/w3browse/all/atnfpulsar.html'],

@@ -7,8 +7,22 @@ export const DESI_SOURCE = { title: 'DESI DR1 · Survey data', url: 'https://dat
 const pulsarSource = { title: 'ATNF · NASA HEASARC', url: 'https://heasarc.gsfc.nasa.gov/w3browse/all/atnfpulsar.html' }
 const remnantSource = { title: 'SNRcat · Ferrand and Safi-Harb', url: 'https://snrcat.physics.umanitoba.ca/' }
 const kpcToLy = 3261.563777
+const pcToLy = 3.261563777
+export const EXOPLANET_SOURCE = { title: 'NASA Exoplanet Archive · Planetary Systems Composite Parameters', url: 'https://exoplanetarchive.ipac.caltech.edu/' }
 
-export type SurveyFamily = 'pulsar' | 'snr' | 'desi-galaxy' | 'desi-quasar'
+export type SurveyFamily = 'pulsar' | 'snr' | 'exoplanet' | 'desi-galaxy' | 'desi-quasar'
+
+/** One confirmed planet: radius and mass in Earth units, period in days, semi-major axis in AU. */
+export interface Exoplanet {
+  name: string
+  radius: number | null
+  mass: number | null
+  period: number | null
+  axis: number | null
+  temperature: number | null
+  year: number | null
+  method: string
+}
 export interface SurveyObject {
   id: string
   name: string
@@ -23,10 +37,14 @@ export interface SurveyObject {
   caption: string
   fact: string
   source: { title: string; url: string }
+  /** Planets of an exoplanet system, ordered by orbital period. */
+  planets?: Exoplanet[]
 }
 
 type Pulsar = [string, string, number, number, number | null, number | null]
 type Remnant = [string, string[], number, number, number | null, number | null, number | null]
+type PlanetRow = [string, number | null, number | null, number | null, number | null, number | null, number | null, number]
+type SystemRow = [string, number, number, number | null, string | null, number | null, number | null, PlanetRow[]]
 const known = new Map<string, SurveyObject>()
 export const surveyObject = (id: string) => known.get(id)
 
@@ -69,11 +87,39 @@ function remnant([designation, aliases, ra, dec, min, max, angular]: Remnant): S
   }
 }
 
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+function planetarySystem([host, ra, dec, parsecs, spectralType, temperature, stars, rows]: SystemRow, methods: string[]): SurveyObject {
+  const distanceLy = parsecs ? parsecs * pcToLy : undefined
+  const planets = rows.map(([name, radius, mass, period, axis, planetTemperature, year, method]) =>
+    ({ name, radius, mass, period, axis, temperature: planetTemperature, year, method: methods[method] ?? 'Unknown' }))
+  const first = planets.reduce<Exoplanet | undefined>((best, planet) =>
+    planet.year !== null && (best?.year === null || best === undefined || planet.year < best.year!) ? planet : best, undefined)
+  const star = spectralType ? `${/^[AEFHILMNORSX]/.test(spectralType) ? 'an' : 'a'} ${spectralType} star` : temperature ? `a star with a surface temperature of about ${Math.round(temperature).toLocaleString('en-US')} K` : 'a star'
+  const multiple = stars && stars > 1 ? ` The system has ${stars} stars.` : ''
+  return {
+    id: `exo-${host.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: host, designations: [host, ...planets.map(planet => planet.name)],
+    family: 'exoplanet', distanceLy, positionLy: distanceLy ? coordinates(ra, dec, distanceLy) : undefined,
+    caption: `Planetary system · ${plural(planets.length, 'confirmed planet')}`, source: EXOPLANET_SOURCE, planets,
+    fact: `${host} is ${star} with ${plural(planets.length, 'confirmed planet')}.${multiple}${first
+      ? ` The first was announced in ${first.year} using the ${first.method.toLowerCase()} method.` : ''} ${distanceLy
+      ? 'The marker uses the archive’s distance. The planets are far too small to see at this scale.'
+      : `Distance unavailable. ${skyDirection(ra, dec)}`}`,
+  }
+}
+
+async function loadExoplanets() {
+  const { methods, systems } = await (await catalogueResponse('exoplanetes.json')).json() as { methods: string[]; systems: SystemRow[] }
+  return systems.map(system => planetarySystem(system, methods))
+}
+
 let galacticRequest: Promise<SurveyObject[]> | undefined
 export function loadGalacticObjects() {
   return galacticRequest ??= catalogueResponse('objets-galactiques.json').then(async response => {
     const { pulsars, remnants } = await response.json() as { pulsars: Pulsar[]; remnants: Remnant[] }
-    const entries = [...pulsars.map(pulsar), ...remnants.map(remnant)]
+    // The exoplanet catalog is optional: pulsars and remnants stay available without it.
+    const systems = await loadExoplanets().catch(() => [])
+    const entries = [...systems, ...pulsars.map(pulsar), ...remnants.map(remnant)]
     for (const entry of entries) known.set(entry.id, entry)
     return entries
   }).catch(error => {

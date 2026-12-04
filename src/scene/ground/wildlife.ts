@@ -3,6 +3,7 @@ import {
   MeshStandardMaterial, SphereGeometry, Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { surfaceDetail } from '../surfaceDetail'
 import { Sculpt } from './sculpt'
 
 type Point = [number, number, number]
@@ -43,9 +44,10 @@ function tint(g: BufferGeometry, paint: (x: number, y: number, z: number, c: Col
   return g
 }
 
-function painted(group: Group, geometries: BufferGeometry[]) {
+function painted(group: Group, geometries: BufferGeometry[], material = new MeshStandardMaterial({ roughness: .87 })) {
   const geometry = mergeGeometries(geometries)
-  group.add(new Mesh(geometry, new MeshStandardMaterial({vertexColors: true, roughness: .87})))
+  material.vertexColors = true
+  group.add(new Mesh(geometry, material))
   for (const part of geometries) part.dispose()
 }
 
@@ -75,8 +77,12 @@ export function giraffe(): Group {
     const taper = mix(.057,.031,t)
     return [mix(.048,.205,t)+Math.cos(a)*taper, mix(.506,.912,t), Math.sin(a)*taper*.87]
   })
-  painted(s.group,[tint(body,markings),tint(neck,markings)])
-  s.beam(mane,[.006,.54,0],[.175,.91,0],.013,.006,12)
+  painted(s.group,[tint(body,markings),tint(neck,markings)],
+    surfaceDetail(new MeshStandardMaterial({ roughness: .78 }), '#b97b45', 190, .19, .0011, [1, .53, 1]))
+  for (let i = 0; i < 13; i++) {
+    const t = i / 12, x = mix(.003, .176, t), y = mix(.54, .91, t)
+    s.ellipsoid(mane, [x, y, 0], [.014 - .007 * t, .026, .009 - .004 * t], [0, 0, -.43])
+  }
   for (const front of [-1,1]) for (const side of [-1,1]) {
     const hip = front > 0 ? .052 : -.174
     const z = side*.044
@@ -92,7 +98,9 @@ export function giraffe(): Group {
   s.ellipsoid(buff,[.276,.901,0],[.035,.026,.029],[0,0,-.16])
   for (const side of [-1,1]) {
     s.ellipsoid(mane,[.288,.909,.025*side],[.008,.004,.004])
-    s.ellipsoid('#302822',[.246,.926,.031*side],[.007,.007,.004])
+    s.ellipsoid('#ac7044',[.246,.926,.030*side],[.010,.009,.006])
+    s.ellipsoid('#302822',[.247,.926,.035*side],[.007,.006,.003])
+    s.ellipsoid('#eadabc',[.249,.928,.037*side],[.0016,.0016,.0011])
     s.ellipsoid(gold,[.178,.929,.036*side],[.033,.011,.018],[0,side*.35,-.32])
     s.beam(gold,[.203,.938,.015*side],[.197,.981,.022*side],.009,.006,12)
     s.ellipsoid(mane,[.197,.988,.022*side],[.010,.012,.010])
@@ -134,9 +142,10 @@ function animalVolume(sections: AnatomySection[]) {
 function dinosaurSkin(group: Group, parts: AnatomySection[][], back: string, belly: string, bellyHeight: number) {
   const dark = new Color(back), pale = new Color(belly)
   painted(group, parts.map(part => tint(animalVolume(part), (x,y,z,c) => {
-    const shade = .87 + .11*Math.sin(x*38 + Math.cos(y*17))**2 + .065*noise(x*319+y*172+z*298)
-    c.copy(dark).lerp(pale, .6*clamp((bellyHeight-y)*10)).multiplyScalar(shade)
-  })))
+    const bands = Math.sin(x * 70 + 2.4 * Math.cos(y * 24) + 1.6 * Math.abs(z) * 7)
+    const shade = 1 - .30 * Math.max(0, bands) ** 2 * clamp((y - bellyHeight) * 9)
+    c.copy(dark).lerp(pale, .68 * clamp((bellyHeight - y) * 10)).multiplyScalar(shade)
+  })), surfaceDetail(new MeshStandardMaterial({ roughness: .65 }), belly, 170, .24, .0013))
 }
 
 export function trex() {
@@ -242,7 +251,7 @@ export function whale(): Group {
     const width=.033*(1-t)
     return [-.189-.047*t+width*Math.cos(a),.151+.065*t,width*.24*Math.sin(a)]
   }),(_x,_y,_z,c)=>c.copy(back)))
-  painted(s.group,pieces)
+  painted(s.group,pieces, surfaceDetail(new MeshStandardMaterial({ roughness: .46 }), '#648495', 112, .31, .0008, [1, 1.7, 1.7]))
   return s.group
 }
 
@@ -260,7 +269,7 @@ export function sequoia(): Group {
   })
   // Separate the bark from the leafy geometry so both ring and sphere meshes
   // can be combined with matching normals, positions and colour attributes.
-  painted(s.group,[stem])
+  painted(s.group,[stem], surfaceDetail(new MeshStandardMaterial({ roughness: .88 }), '#44271b', 280, .60, .0018, [1, .07, 1]))
   const sprays: BufferGeometry[]=[]
   for (let i=0;i<54;i++) {
     const t=i/53, angle=i*2.39996+.3*noise(i+42)
@@ -276,13 +285,13 @@ export function sequoia(): Group {
       const ragged=1+.105*Math.sin(7*az+i*.7+h*4)+.065*Math.cos(11*az-h*5)
       const outward=(.64+x*.55*ragged)*reach
       const across=z*ragged*(.021+.031*(1-t))
-      p.setXYZ(j,dx*outward-dz*across,y+.037*h*(1-.30*t)+.037*x,
+      p.setXYZ(j,dx*outward-dz*across,y+.030*h*(1-.30*t)+.032*x + .004*Math.cos(17*az+h*8),
         dz*outward+dx*across)
     }
     tuft.computeVertexNormals()
     tint(tuft,(x,h,z,c)=>c.copy(green).lerp(tip,clamp(.22+(h-y)*5+.20*Math.hypot(x,z)/reach+.14*noise(i))))
     sprays.push(tuft)
   }
-  painted(s.group,sprays)
+  painted(s.group,sprays, surfaceDetail(new MeshStandardMaterial({ roughness: .87 }), '#152f23', 280, .59, .0011))
   return s.group
 }

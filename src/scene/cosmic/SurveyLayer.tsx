@@ -11,6 +11,7 @@ import { PointCloud } from './builders'
 const styles = {
   pulsar: { color: '#6ef5d2', size: 3.6, alpha: .82, unit: KLY },
   snr: { color: '#ffb377', size: 5.5, alpha: .96, unit: KLY },
+  exoplanet: { color: '#ffd76a', size: 3.4, alpha: .8, unit: LY },
   'desi-galaxy': { color: '#81bbff', size: 2.3, alpha: .37, unit: MLY },
   'desi-quasar': { color: '#e0a3ff', size: 2.8, alpha: .57, unit: MLY },
 } satisfies Record<SurveyFamily, { color: string; size: number; alpha: number; unit: number }>
@@ -32,6 +33,9 @@ function buildSeries(family: SurveyFamily, cloud: PointCloud, sourceAt: PointSer
 }
 
 function visibility(family: SurveyFamily, L: number) {
+  if (family === 'exoplanet') {
+    return smoothstep((L - 15.6) / 1) * (1 - smoothstep((L - 21.2) / .8))
+  }
   if (family === 'pulsar' || family === 'snr') {
     return smoothstep((L - 17.5) / 1.8) * (1 - smoothstep((L - 21.45) / .8))
   }
@@ -123,18 +127,19 @@ export function SurveyLayer() {
       group.add(layer.group)
       series.current.push(layer)
     }
-    if (L > 17 && L < 22.5 && !loaded.current.galactic) {
+    if (L > 15 && L < 22.5 && !loaded.current.galactic) {
       loaded.current.galactic = true
       void loadGalacticObjects().then(entries => {
         if (root.current !== group) return
-        for (const family of ['pulsar', 'snr'] as const) {
+        for (const family of ['exoplanet', 'pulsar', 'snr'] as const) {
           const cloud = new PointCloud()
           const ids: string[] = []
           const style = styles[family]
           for (const { id, positionLy, family: kind } of entries) {
             if (kind !== family || !positionLy) continue
             const [x, y, z] = positionLy
-            cloud.add(x / 1000, y / 1000, z / 1000, style.color, style.size, style.alpha)
+            const scale = style.unit === LY ? 1 : 1000
+            cloud.add(x / scale, y / scale, z / scale, style.color, style.size, style.alpha)
             ids.push(id)
           }
           attach(buildSeries(family, cloud, index => ids[index]))

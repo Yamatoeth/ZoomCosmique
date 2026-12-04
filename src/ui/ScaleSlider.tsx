@@ -1,28 +1,37 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { MAX_L, MIN_L } from '../core/scaleMath'
-import { scalePercent, worlds } from '../core/worlds'
+import { scalePercent, worldIndex, worlds } from '../core/worlds'
 import { objects } from '../data/objects'
 import { frameScale, useScaleStore } from '../state/useScaleStore'
 
 const ticks = Array.from({ length: Math.floor(MAX_L) - MIN_L + 1 }, (_, i) => MIN_L + i)
+const namedStops: Readonly<Record<string, string>> = { planck: 'Planck', terre: 'Earth', voielactee: 'Milky Way', univers: 'Universe' }
 const landmarks = ['univers', 'voielactee', 'proxima-distance', 'terre', 'humain', 'globule', 'quark', 'planck'].map(id => ({
   name: objects.find(object => object.id === id)!.name,
   scale: frameScale(id)!,
+  shortName: namedStops[id],
 }))
 const bands = [...worlds].reverse().map((world, i) =>
   `${world.color} ${scalePercent(worlds[worlds.length - i]?.from ?? MAX_L)}% ${scalePercent(world.from)}%`
 )
+const portraitHud = window.matchMedia('(max-width: 650px)')
+const isPortraitHud = () => portraitHud.matches
+const watchPortraitHud = (notify: () => void) => {
+  portraitHud.addEventListener('change', notify)
+  return () => portraitHud.removeEventListener('change', notify)
+}
 
 export function ScaleSlider() {
-  const track = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState<number | null>(null)
+  const horizontal = useSyncExternalStore(watchPortraitHud, isPortraitHud)
   const L = useScaleStore(s => Math.round(s.L * 200) / 200)
   const jumpTo = useScaleStore(s => s.jumpTo)
 
   const fromPointer = (event: PointerEvent) => {
-    const box = track.current!.getBoundingClientRect()
+    const box = event.currentTarget.getBoundingClientRect()
     setShown(null)
-    jumpTo(MAX_L - (event.clientY - box.top) / box.height * (MAX_L - MIN_L))
+    const fraction = horizontal ? (event.clientX - box.left) / box.width : (box.bottom - event.clientY) / box.height
+    jumpTo(MIN_L + fraction * (MAX_L - MIN_L))
   }
   const fromKey = (event: KeyboardEvent) => {
     const current = useScaleStore.getState().targetL
@@ -36,33 +45,34 @@ export function ScaleSlider() {
     jumpTo(destination)
   }
 
-  return <div className="scale-slider" data-hud-block>
-    <div className="slider-input" ref={track} role="slider" tabIndex={0}
-      aria-label="Scale" aria-orientation="vertical" aria-valuemin={MIN_L} aria-valuemax={MAX_L}
-      aria-valuenow={L} aria-valuetext={`10 to the power of ${L.toLocaleString('en-US')} meters`}
+  return <div className="scale-slider">
+    <div className="slider-input" data-hud-block role="slider" tabIndex={0}
+      aria-label="Scale" aria-orientation={horizontal ? 'horizontal' : 'vertical'} aria-valuemin={MIN_L} aria-valuemax={MAX_L}
+      aria-valuenow={L} aria-valuetext={`${worlds[worldIndex(L)]!.name}, 10 to the power of ${L.toLocaleString('en-US')} meters`}
       onKeyDown={fromKey}
       onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); fromPointer(event) }}
       onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) fromPointer(event) }}>
-      <div className="slider-rail" style={{ background: `linear-gradient(to bottom, ${bands.join(', ')})` }} />
-      {ticks.map(t => <span key={t} className={t % 4 ? 'slider-tick' : 'slider-tick major'} style={{ top: `${scalePercent(t)}%` }} />)}
-      <div className="slider-thumb" style={{ top: `${scalePercent(L)}%` }} />
+      <div className="slider-rail" style={{ background: `linear-gradient(${horizontal ? 'to left' : 'to bottom'}, ${bands.join(', ')})` }} />
+      {ticks.map(t => <span key={t} className={t % 4 ? 'slider-tick' : 'slider-tick major'}
+        style={{ '--slider-position': `${scalePercent(t)}%` } as CSSProperties} />)}
+      <div className="slider-thumb" style={{ '--slider-position': `${scalePercent(L)}%` } as CSSProperties} />
     </div>
     <div className="slider-landmarks" role="group" aria-label="Zoom landmarks" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setShown(null)
     }}>
       {landmarks.map((landmark, i) => <button type="button" key={landmark.name} aria-label={landmark.name}
-        className={shown === i ? 'landmark shown' : 'landmark'}
+        className={`landmark${landmark.shortName ? ' landmark-key' : ''}${shown === i ? ' shown' : ''}`}
         style={{
           '--landmark-y': `${scalePercent(landmark.scale)}%`,
           '--landmark-compact-y': `calc(${Math.floor(i / 2) * 44}px + (100% - 176px) * ${scalePercent(landmark.scale) / 100})`,
         } as CSSProperties}
         onClick={() => { jumpTo(landmark.scale); setShown(i) }}>
         <span aria-hidden="true" className="landmark-dot" />
-        <span aria-hidden="true" className="landmark-name" data-hud-block>{landmark.name}</span>
+        <span aria-hidden="true" className="landmark-name" data-hud-block>{horizontal ? landmark.shortName : landmark.name}</span>
       </button>)}
     </div>
-    <select className="mode slider-compact" aria-label="Zoom landmarks" value="" onChange={event => jumpTo(Number(event.target.value))}>
-      <option value="" disabled>Landmarks</option>
+    <select className="mode slider-compact" data-hud-block aria-label="All zoom landmarks" value="" onChange={event => jumpTo(Number(event.target.value))}>
+      <option value="" disabled>{horizontal ? 'All' : 'Landmarks'}</option>
       {landmarks.map(landmark => <option key={landmark.name} value={landmark.scale}>{landmark.name}</option>)}
     </select>
   </div>

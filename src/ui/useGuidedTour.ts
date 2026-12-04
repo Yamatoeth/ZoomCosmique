@@ -69,7 +69,7 @@ export function useGuidedTour(enabled: boolean, captions: ReturnType<typeof useN
           }
         } else {
           const reduced = prefersReducedMotion()
-          const speed = state.tourIndex === 0 ? 3.5 : from < DEEP_MICRO_FROM ? 1.15 : .6
+          const speed = tourStops[state.tourIndex]!.speed ?? (state.tourIndex === 0 ? 3.5 : from < DEEP_MICRO_FROM ? 1.15 : .6)
           const duration = Math.max(600, Math.abs(destination.scale - from) / speed * 1000)
           const progress = reduced ? 1 : Math.min(1, elapsed / duration)
           if (progress === 1 && (reduced || Math.abs(state.L - destination.scale) < .025)) {

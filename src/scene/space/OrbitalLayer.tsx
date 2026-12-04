@@ -11,6 +11,7 @@ import { AU, orbits } from '../../data/orbits'
 import { familyColors, smallBodies, type SmallBodyOrbit } from '../../data/smallBodies'
 import { smallBodyOrbits } from './smallBodyData'
 import { useScaleStore } from '../../state/useScaleStore'
+import { simulatedJd } from '../../state/useTimeStore'
 import { outputColor } from '../terrainShaders'
 import { spacePosition } from './layout'
 
@@ -117,7 +118,7 @@ function build() {
   belt.name = 'Asteroid Belt'
   group.add(belt)
 
-  return { group, lines, bodies, belt, small: null as SmallBodyLayer | null }
+  return { group, lines, bodies, belt, small: null as SmallBodyLayer | null, pathJd: orbitalEpoch }
 }
 
 interface SmallBodyLayer {
@@ -212,7 +213,16 @@ export function OrbitalLayer({ labels }: { labels: RefObject<HTMLDivElement> }) 
     sky.group.scale.setScalar(AU / unit)
     sky.group.updateMatrixWorld()
 
-    const years = (orbitalEpoch - J2000) / 365.25
+    const jd = simulatedJd()
+    const years = (jd - J2000) / 365.25
+    // Planetary elements drift slowly over centuries: redraw the ellipses after a decade of simulated time.
+    if (Math.abs(jd - sky.pathJd) > 3652) {
+      sky.pathJd = jd
+      sky.lines.forEach((line, i) => {
+        line.loop.geometry.dispose()
+        line.loop.geometry = new BufferGeometry().setFromPoints(orbitPath(planetElements(orbits[i]!.id, jd)))
+      })
+    }
     const positions = sky.bodies.geometry.getAttribute('position') as BufferAttribute
     const alphas = sky.bodies.geometry.getAttribute('aAlpha') as BufferAttribute
     const dpr = gl.getPixelRatio()
@@ -234,7 +244,7 @@ export function OrbitalLayer({ labels }: { labels: RefObject<HTMLDivElement> }) 
       const line = sky.lines[i]!
       line.loop.visible = showPlanetOrbits
       line.material.opacity = line.base * fade * visible
-      const { x, y, z } = orbitPosition(planetElements(orbit.id, orbitalEpoch), smallPosition)
+      const { x, y, z } = orbitPosition(planetElements(orbit.id, jd), smallPosition)
       positions.setXYZ(i, x, y, z)
       alphas.setX(i, visible)
 
@@ -283,7 +293,7 @@ export function OrbitalLayer({ labels }: { labels: RefObject<HTMLDivElement> }) 
         const line = small.orbits[i]!
         line.loop.visible = showSmallBodyOrbits && !hidden
         line.material.opacity = .32 * shown
-        const p = orbit ? orbitPosition(smallBodyElements(orbit, orbitalEpoch), smallPosition) : smallPosition.set(0, 0, 0)
+        const p = orbit ? orbitPosition(smallBodyElements(orbit, jd), smallPosition) : smallPosition.set(0, 0, 0)
         smallPositions.setXYZ(i, p.x, p.y, p.z)
         smallAlphas.setX(i, shown)
         // Comet tails point away from the Sun and grow near perihelion (lengths illustrative).

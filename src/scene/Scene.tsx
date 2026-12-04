@@ -1,4 +1,4 @@
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren, type RefObject } from 'react'
 import { PerformanceMonitor, Preload } from '@react-three/drei'
 import { useReducedMotion } from '../core/useReducedMotion'
@@ -15,9 +15,17 @@ import { verifyGroundClearance } from './ground/clearance'
 import { Stars } from './space/Stars'
 import { OrbitalLayer } from './space/OrbitalLayer'
 import { SmallBodyModels } from './space/SmallBodyModels'
+import { PlanetSystems } from './space/PlanetSystems'
 import { CosmicLayer } from './cosmic/CosmicLayer'
 import { DeepSkyLayer } from './cosmic/DeepSkyLayer'
 import { SurveyLayer } from './cosmic/SurveyLayer'
+import { useTimeStore } from '../state/useTimeStore'
+
+/** Advances the simulated date before the Solar System layers read it. */
+function SolarClock() {
+  useFrame((_, dt) => useTimeStore.getState().advance(Math.min(dt, .25)), -1)
+  return null
+}
 
 type Labels = { labels: RefObject<HTMLDivElement>; orbitLabels: RefObject<HTMLDivElement>; cosmicLabels: RefObject<HTMLDivElement> }
 
@@ -40,8 +48,10 @@ function Exploration({ labels, orbitLabels, cosmicLabels }: Labels) {
     <directionalLight position={[-3, 5, 3]} color="#fff0d8" intensity={2.35} />
     <Human />
     <GroundLayer subjects={subjects} labels={labels} earthOpacity={earthOpacity} />
+    <SolarClock />
     <OrbitalLayer labels={orbitLabels} />
     <SmallBodyModels />
+    <PlanetSystems labels={orbitLabels} />
     <CosmicLayer labels={cosmicLabels} />
     <SurveyLayer />
     <DeepSkyLayer />

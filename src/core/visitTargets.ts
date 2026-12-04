@@ -8,7 +8,12 @@ import { surveyObject } from '../data/surveyObjects'
 import { BETELGEUSE, SUN } from '../scene/cosmic/anchors'
 import { loadStarPositions } from '../scene/cosmic/catalogues'
 import { smallBodyOrbits } from '../scene/space/smallBodyData'
-import { orbitalEpoch, orbitPosition, smallBodyElements } from './kepler'
+import { simulatedJd } from '../state/useTimeStore'
+import { orbitPosition, smallBodyElements } from './kepler'
+import { moons, parentNames } from '../data/moons'
+import { probes } from '../data/probes'
+import { satelliteData } from '../scene/space/smallBodyData'
+import { moonPosition, parentPosition, planetDiameter, planetName, probeOffset, visitablePlanets } from './solarPositions'
 
 /**
  * Objects with a real position that the camera can fly to (“Go to object”).
@@ -39,9 +44,32 @@ for (const body of smallBodies) {
     position: out => {
       const orbit = smallBodyOrbits()?.[body.id]
       if (!orbit) return null
-      return orbitPosition(smallBodyElements(orbit, orbitalEpoch), out).multiplyScalar(AU).add(SUN)
+      return orbitPosition(smallBodyElements(orbit, simulatedJd()), out).multiplyScalar(AU).add(SUN)
     },
   })
+}
+
+// Planets at their real positions, framed with a little room around the globe.
+for (const planet of visitablePlanets) {
+  const size = planetDiameter(planet)
+  add({ id: planet, name: planetName(planet), sizeMeters: size, scale: Math.log10(size) + .35, solarSystem: true,
+    position: out => parentPosition(planet, simulatedJd(), out) })
+}
+
+for (const moon of moons) {
+  const size = moon.diameterKm * 1000 * Math.max(...(moon.shape ?? [1, 1, 1]))
+  add({ id: moon.id, name: `${moon.name} (${parentNames[moon.parent]})`, sizeMeters: size, scale: Math.log10(size) + .3, solarSystem: true,
+    position: out => moonPosition(moon, simulatedJd(), out) })
+}
+
+// Spacecraft are points: the framing span shows them against the heliosphere.
+for (const probe of probes) {
+  const span = 40 * AU
+  add({ id: probe.id, name: probe.name, sizeMeters: span, scale: Math.log10(span) + .3, solarSystem: true,
+    position: out => {
+      const state = satelliteData()?.probes[probe.id]
+      return state ? probeOffset(state, simulatedJd(), out).add(SUN) : null
+    } })
 }
 
 for (const object of deepSky) {

@@ -4,6 +4,7 @@ import { HUMAN_HEIGHT } from '../core/focus'
 import { useScaledTransform } from '../core/useScaledTransform'
 import { smoothstep } from '../core/scaleMath'
 import { HAND_LENGTH, HAND_POSITION, HIKER_YAW } from '../data/hikerPose'
+import { surfaceDetail } from './surfaceDetail'
 
 type Point = [number, number, number]
 const origin = [0, 0, 0] as const
@@ -40,6 +41,8 @@ const zipper = seam([[0,.855,.115],[0,.93,.119],[0,1.01,.103],[0,1.12,.111],[0,1
 const mouth = seam([[-.026,1.472,.094],[0,1.468,.099],[.024,1.472,.094]])
 const pockets = [-1,1].map(s => seam([[s*.113,.956,.088],[s*.088,.988,.09],[s*.064,1.017,.094]]))
 const straps = [-1,1].map(s => seam([[s*.122,.98,.053],[s*.129,1.12,.075],[s*.119,1.28,.107],[s*.118,1.352,.032],[s*.119,1.347,-.08],[s*.128,1.24,-.157]]))
+const packSeams = [-1, 1].map(s => seam([[s * .095, .970, -.201], [s * .131, 1.05, -.202],
+  [s * .144, 1.174, -.197], [s * .104, 1.285, -.222]]))
 function Cord({ path, radius, mat }: { path: CatmullRomCurve3; radius: number; mat: MeshStandardMaterial }) {
   return <mesh material={mat} renderOrder={3}><tubeGeometry args={[path,18,radius,8,false]} /></mesh>
 }
@@ -50,9 +53,13 @@ export function Human() {
   const m = useMemo(() => {
     const material = (color: string) => new MeshStandardMaterial({color, roughness: .82, transparent: true})
     return {
-      coat: material(palette.coat), yoke: material(palette.yoke), seam: material(palette.seam),
-      trousers: material(palette.trousers), leather: material(palette.leather), sole: material(palette.sole),
-      skin: material(palette.skin), hair: material(palette.hair), pack: material(palette.pack),
+      coat: surfaceDetail(material(palette.coat), '#963923', 146, .41, .0011),
+      yoke: surfaceDetail(material(palette.yoke), '#ad482a', 92, .32, .001),
+      seam: material(palette.seam),
+      trousers: surfaceDetail(material(palette.trousers), '#6f7a70', 116, .42, .0012, [1, .53, 1]),
+      leather: surfaceDetail(material(palette.leather), '#856244', 91, .36, .0014),
+      sole: material(palette.sole), skin: material(palette.skin), hair: material(palette.hair),
+      pack: surfaceDetail(material(palette.pack), '#9a9d6c', 86, .42, .0012, [1, .60, 1]),
       strap: material(palette.strap), brass: material(palette.brass),
     }
   }, [])
@@ -107,6 +114,7 @@ export function Human() {
       <Sleeve at={[0,1.611,-.006]} length={.022} top={.103} bottom={.105} mat={m.strap} />
       <Volume at={[0,1.14,-.134]} scale={[.163,.243,.105]} mat={m.pack} />
       <Volume at={[0,1.234,-.194]} scale={[.149,.092,.064]} mat={m.strap} />
+      {packSeams.map((path, i) => <Cord key={i} path={path} radius={.005} mat={m.strap} />)}
       <Sleeve at={[0,1.356,-.114]} length={.34} top={.051} bottom={.051} mat={m.brass} bend={Math.PI/2}/>
     </group>
   </group>

@@ -1,12 +1,14 @@
 import { shaderMaterial } from '@react-three/drei'
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Color, CylinderGeometry, Group, IcosahedronGeometry,
-  InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Points, SphereGeometry, TubeGeometry, Vector2, Vector3, type Material,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry,
+  Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Points, Shape, SphereGeometry, TubeGeometry,
+  Vector2, Vector3, type Material,
 } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { MicroKind } from '../../data/objects'
 import { outputColor, worldVertex } from '../terrainShaders'
 import { random } from '../cosmic/builders'
+import { surfaceDetail } from '../surfaceDetail'
 import { electron, neutrino, stringLoop, unification } from './deep'
 
 /*
@@ -66,7 +68,9 @@ const tube = (points: [number, number, number][], radius: number, segments = 48)
 
 function ant() {
   const g = new Group()
-  const shell = std('#2a1a12', .35, .1)
+  const shell = surfaceDetail(std('#563326', .34, .05), '#a0613c', 35, .35, .008)
+  const joints = std('#875035', .44)
+  const eye = std('#18121a', .25)
   const sphere = new SphereGeometry(1, 28, 18)
   add(g, sphere, shell, [1.55, .62, 0], [.42, .36, .36])       // head
   add(g, sphere, shell, [.85, .58, 0], [.42, .22, .22])        // thorax
@@ -75,45 +79,92 @@ function ant() {
   for (const side of [-1, 1]) {
     for (const [i, x] of [1.08, .86, .64].entries()) {
       const reach = (i - 1) * .55
-      add(g, tube([[x, .5, side * .12], [x + reach * .4, .78, side * .55], [x + reach, 0, side * .95]], .035), shell)
+      const shoulder: [number, number, number] = [x, .5, side * .12]
+      const knee: [number, number, number] = [x + reach * .4, .72, side * .52]
+      const ankle: [number, number, number] = [x + reach, .10, side * .86]
+      add(g, tube([shoulder, [x + reach * .18, .64, side * .30], knee], .047, 18), shell)
+      add(g, tube([knee, [x + reach * .75, .41, side * .66], ankle], .031, 18), shell)
+      add(g, tube([ankle, [ankle[0] + .10, .025, side * .91], [ankle[0] + .17, .01, side * .95]], .016, 12), joints)
+      add(g, sphere, joints, knee, [.046, .044, .044])
     }
-    add(g, tube([[1.8, .8, side * .12], [2.05, 1.15, side * .3], [2.45, 1.0, side * .45]], .025), shell)
-    add(g, sphere, shell, [1.78, .67, side * .26], [.06, .06, .06])
+    add(g, tube([[1.8, .8, side * .12], [2.03, 1.13, side * .26], [2.15, .95, side * .37], [2.45, 1.0, side * .45]], .022), joints)
+    add(g, sphere, eye, [1.71, .72, side * .303], [.099, .079, .062])
+    add(g, tube([[1.84, .54, side * .19], [2.03, .47, side * .18], [2.09, .46, side * .06]], .056, 20), shell)
   }
   return g
 }
 
 function coin() {
   const g = new Group()
-  // Outer brass ring and inner silvery disc, as on the bimetallic 1 € coin.
-  const ring = new LatheGeometry([new Vector2(.72, 0), new Vector2(1, 0), new Vector2(1, .233), new Vector2(.72, .233)], 96)
-  add(g, ring, std('#c9a24a', .32, .85))
-  add(g, new CylinderGeometry(.72, .72, .225, 96), std('#c2c5c8', .3, .9), [0, .1125, 0])
-  add(g, new CylinderGeometry(.6, .6, .24, 96), std('#b6babd', .38, .85), [0, .12, 0])
+  const brass = surfaceDetail(std('#cba451', .34, .48), '#96703c', 83, .31, .003)
+  const silver = surfaceDetail(std('#b9c3c6', .32, .42), '#75828c', 63, .22, .002)
+  const emboss = std('#e0e2d9', .28, .36)
+  const ring = new LatheGeometry([[.71, 0], [.96, 0], [1, .034], [1, .169], [.971, .218],
+    [.938, .232], [.919, .211], [.738, .211], [.722, .226], [.705, .204]].map(([r, y]) => new Vector2(r, y)), 120)
+  add(g, ring, brass)
+  add(g, new CylinderGeometry(.725, .725, .197, 96), silver, [0, .107, 0])
+  const relief = (outline: [number, number][]) => new ExtrudeGeometry(
+    new Shape(outline.map(([x, y]) => new Vector2(x, y))), { depth: .012, bevelEnabled: false },
+  ).rotateX(-Math.PI / 2)
+  add(g, relief([[-.30, .20], [-.10, .40], [.035, .40], [.035, -.35], [.18, -.35], [.18, -.46],
+    [-.29, -.46], [-.29, -.35], [-.14, -.35], [-.14, .22], [-.27, .11]]), emboss, [-.10, .204, 0])
+  const star = relief(Array.from({ length: 10 }, (_, i) => {
+    const angle = i * Math.PI / 5 + Math.PI / 2, radius = i % 2 ? .026 : .065
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius]
+  }))
+  const goldRelief = std('#e2c073', .38, .39)
+  const reed = new InstancedMesh(new BoxGeometry(.012, .111, .018), goldRelief, 72)
+  const matrix = new Matrix4()
+  let index = 0
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6
+    add(g, star, goldRelief, [.825 * Math.sin(angle), .211, -.825 * Math.cos(angle)])
+    for (let j = 0; j < 6; j++) {
+      const a = angle + (j - 2.5) * .042
+      matrix.makeRotationY(-a).setPosition(.991 * Math.cos(a), .10, .991 * Math.sin(a))
+      reed.setMatrixAt(index++, matrix)
+    }
+  }
+  g.add(reed)
+  g.userData.measure = 2
   return g
 }
 
 function tardigrade() {
   // A plump, segmented barrel with four pairs of stubby clawed legs and a snout.
   const g = new Group()
-  const cuticle = std('#d9c3a3', .62, 0, '#3b2a18', .18)
-  const shade = std('#c3a784', .6)
+  const cuticle = surfaceDetail(std('#cab78c', .51, 0, '#3b2a18', .18), '#90674c', 32, .34, .010)
+  const shade = std('#a38262', .59)
   const claw = std('#5a4632', .45)
-  const sphere = new SphereGeometry(1, 36, 24)
-  const segments: [number, number, number][] = [[-1.55, .62, .5], [-.75, .74, .62], [.05, .78, .66], [.85, .74, .62], [1.6, .6, .5]]
-  for (const [x, ry, rz] of segments) add(g, sphere, cuticle, [x, .95, 0], [.62, ry, rz])
-  // Faint folds between segments.
-  for (const [x, ry, rz] of segments.slice(0, -1)) add(g, new SphereGeometry(1, 28, 6), shade, [x + .4, .95, 0], [.06, ry * .98, rz * .98])
-  add(g, sphere, cuticle, [2.2, .85, 0], [.45, .42, .4])               // head
-  add(g, new CapsuleGeometry(.09, .2, 6, 12).rotateZ(Math.PI / 2), shade, [2.68, .78, 0]) // snout
+  const sphere = new SphereGeometry(1, 32, 22)
+  const body = new SphereGeometry(1, 88, 52)
+  const position = body.getAttribute('position')
+  const foldColor = new Float32Array(position.count * 3)
+  const pigment = new Color()
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    const fold = Math.pow(.5 + .5 * Math.cos(x * 16.3 + .8 * z + .6 * y), 10)
+    const barrel = (1 + .21 * x ** 2) * (1 - .075 * fold)
+    position.setXYZ(i, x * 2.22, .96 - .10 * x + .76 * y * barrel, .65 * z * barrel)
+    pigment.setRGB(1 - .14 * fold, .93 - .19 * fold, .85 - .18 * fold).toArray(foldColor, i * 3)
+  }
+  body.setAttribute('color', new BufferAttribute(foldColor, 3))
+  body.computeVertexNormals()
+  const foldedCuticle = surfaceDetail(std('#dec9a3', .49, 0, '#38271a', .21), '#947254', 15, .38, .014)
+  foldedCuticle.vertexColors = true
+  add(g, body, foldedCuticle)
+  add(g, sphere, cuticle, [2.12, .85, 0], [.55, .41, .42])
+  add(g, new CapsuleGeometry(.11, .13, 8, 24).rotateZ(Math.PI / 2), shade, [2.59, .77, 0])
+  add(g, sphere, claw, [2.762, .77, 0], [.021, .049, .062])
   for (const side of [-1, 1]) {
     add(g, sphere, claw, [2.42, 1.02, side * .2], [.045, .045, .045])  // eye spots
-    for (const x of [-1.35, -.45, .45, 1.3]) {
-      const leg = add(g, new CapsuleGeometry(.17, .38, 6, 14), cuticle, [x, .38, side * .55])
-      leg.rotation.x = side * .35
-      for (const k of [-1, 1]) {
-        const c = add(g, new CylinderGeometry(.008, .035, .2, 6), claw, [x + k * .06, .05, side * .68])
-        c.rotation.set(side * .9, 0, k * .5)
+    for (const x of [-1.62, -.66, .35, 1.27]) {
+      const footX = x + (x < -1.5 ? -.12 : .12)
+      add(g, sphere, cuticle, [x, .56, side * .48], [.26, .32, .24])
+      add(g, sphere, cuticle, [footX, .26, side * .64], [.185, .23, .169]).rotation.x = -side * .46
+      for (const k of [-1, 0, 1]) {
+        const toe = footX + k * .081
+        add(g, tube([[toe, .16, side * .72], [toe + .018, .075, side * .80], [toe + .064, .052, side * .84]], .026, 14), claw)
       }
     }
   }
@@ -121,32 +172,55 @@ function tardigrade() {
 }
 
 function sand() {
-  const geometry = mergeVertices(new IcosahedronGeometry(1, 4))
-  const p = geometry.getAttribute('position'), v = new Vector3()
+  const geometry = mergeVertices(new IcosahedronGeometry(1, 14))
+  const p = geometry.getAttribute('position'), n = new Vector3()
+  const faces = [
+    new Vector3(1,.74,.36), new Vector3(-.72,.88,.37), new Vector3(-.34,.53,-1),
+    new Vector3(.31,-1,-.60), new Vector3(.61,-.37,.91), new Vector3(-.9,-.3,.65),
+  ].map(face => face.normalize())
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i)
-    const n = v.clone().normalize()
-    const r = 1 + .18 * Math.sin(3.1 * n.x + 1.3) * Math.cos(2.7 * n.y) + .08 * Math.sin(7 * n.z + 4 * n.x) + .04 * Math.sin(17 * n.y)
-    v.copy(n).multiplyScalar(r).multiply(new Vector3(1.15, .8, .95))
-    p.setXYZ(i, v.x, v.y, v.z)
+    n.fromBufferAttribute(p, i).normalize()
+    let r = 1.05 + .13 * Math.sin(3.1 * n.x + 1.3) * Math.cos(2.7 * n.y) + .06 * Math.sin(7 * n.z + 4 * n.x)
+    for (const [j, face] of faces.entries()) {
+      const incidence = face.dot(n)
+      r = Math.min(r, (.73 + j * .035) / Math.max(incidence, .1))
+    }
+    r += .016 * Math.sin(21 * n.y + n.z * 7) * Math.cos(25 * n.x)
+    p.setXYZ(i, n.x * r * 1.15, n.y * r * .8, n.z * r * .95)
   }
   geometry.computeVertexNormals()
   const g = new Group()
-  add(g, geometry, std('#d8c4a0', .62, .05))
+  add(g, geometry, surfaceDetail(std('#dfc7a5', .48, .07), '#7d5039', 26, .62, .014, [1, .52, 1]))
   return g
 }
 
 function hair() {
   const g = new Group()
-  // An upright shaft whose overlapping cuticle scales show as a sawtooth radius.
-  const profile: Vector2[] = []
-  for (let i = 0; i <= 160; i++) {
-    const x = i / 160 * 7
-    const scale = (x * 2.2) % 1
-    profile.push(new Vector2(.5 * (1 + .035 * scale), x))
+  const profile = [new Vector2(0, 0), new Vector2(.48, 0)]
+  // Overlapping cuticle scales with a raised free edge on each band.
+  for (let i = 0; i < 17; i++) {
+    const y = i * .41
+    profile.push(new Vector2(.481, y + .003), new Vector2(.488, y + .27),
+      new Vector2(.51, y + .379), new Vector2(.501, y + .403))
   }
-  const shaft = new LatheGeometry(profile, 48)
-  add(g, shaft, std('#4a3021', .45, .05))
+  profile.push(new Vector2(.48, 7), new Vector2(0, 7))
+  const shaft = new LatheGeometry(profile, 64)
+  const p = shaft.getAttribute('position')
+  const colors = new Float32Array(p.count * 3)
+  const tone = new Color()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const radius = Math.hypot(x, z), angle = Math.atan2(z, x)
+    const undulation = .070 * Math.sin(3 * angle + y * .44) + .032 * Math.cos(6 * angle - y * .83)
+    const bend = .24 * Math.sin(y * .39)
+    p.setXYZ(i, x + bend, y + undulation * (radius / .51) * Math.min(y, 7 - y, 1), z * .86)
+    tone.setScalar(.52 + .42 * Math.min(radius / .51, 1) + .06 * Math.cos(5 * angle + y)).toArray(colors, i * 3)
+  }
+  shaft.setAttribute('color', new BufferAttribute(colors, 3))
+  shaft.computeVertexNormals()
+  const keratin = surfaceDetail(std('#805136', .43), '#bd844c', 34, .42, .010, [1, .17, 1])
+  keratin.vertexColors = true
+  add(g, shaft, keratin)
   g.userData.measure = 1
   return g
 }
@@ -158,7 +232,22 @@ function redcell() {
   for (let i = 0; i <= 40; i++) { const r = i / 40; pts.push(new Vector2(r, -height(r))) }
   for (let i = 40; i >= 0; i--) { const r = i / 40; pts.push(new Vector2(r, height(r))) }
   const g = new Group()
-  const cell = add(g, new LatheGeometry(pts, 96), std('#b0242a', .48, 0, '#3a0508', .4))
+  const geometry = new LatheGeometry(pts, 112)
+  const pos = geometry.getAttribute('position')
+  const pigment = new Float32Array(pos.count * 3)
+  const deep = new Color('#861830'), rim = new Color('#df5446'), tint = new Color()
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    const r = Math.hypot(x, z), angle = Math.atan2(z, x)
+    const edge = 1 + .016 * Math.sin(angle * 3) + .012 * Math.cos(angle * 7)
+    pos.setXYZ(i, x * edge, y * (1 + .16 * r * Math.cos(angle * 3)), z * edge)
+    tint.copy(deep).lerp(rim, Math.min(1, r ** 1.4 * 1.1)).toArray(pigment, i * 3)
+  }
+  geometry.setAttribute('color', new BufferAttribute(pigment, 3))
+  geometry.computeVertexNormals()
+  const membrane = surfaceDetail(std('#ffffff', .36, 0, '#3a0508', .28), '#de685b', 42, .12, .005)
+  membrane.vertexColors = true
+  const cell = add(g, geometry, membrane)
   cell.rotation.set(1.05, 0, .2)
   cell.position.y = 1
   g.userData.measure = 2
@@ -167,8 +256,9 @@ function redcell() {
 
 function bacterium() {
   const g = new Group()
-  add(g, new CapsuleGeometry(.5, 2, 12, 32).rotateZ(Math.PI / 2), std('#7fae6a', .5, 0, '#1d3518', .3), [0, .5, 0])
-  const flagellum = std('#a9c49a', .6)
+  const membrane = surfaceDetail(std('#668f60', .44, 0, '#233522', .22), '#bdbe76', 24, .67, .017)
+  add(g, new CapsuleGeometry(.5, 2, 15, 48).rotateZ(Math.PI / 2), membrane, [0, .5, 0])
+  const flagellum = std('#bfc797', .53)
   for (const [k, phase] of [0, 2.1, 4.2].entries()) {
     const pts: [number, number, number][] = []
     for (let i = 0; i <= 30; i++) {
@@ -183,18 +273,33 @@ function bacterium() {
 
 function virus() {
   const g = new Group()
-  add(g, new IcosahedronGeometry(1, 5), std('#7d8fa6', .55, 0, '#1b2433', .3))
+  const envelope = new IcosahedronGeometry(1, 16)
+  const position = envelope.getAttribute('position')
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    const swell = 1 + .023 * Math.sin(x * 13 + z * 9) * Math.cos(y * 12 - z * 6)
+    position.setXYZ(i, x * swell, y * swell, z * swell)
+  }
+  add(g, envelope, surfaceDetail(std('#627b95', .46, 0, '#192338', .3), '#abc2bd', 34, .61, .016))
   const stalk = new CylinderGeometry(.03, .05, .28, 8).translate(0, .14, 0)
-  const head = new SphereGeometry(.09, 12, 8)
-  const spike = std('#d1553a', .5, 0, '#4a1408', .35)
+  const head = new LatheGeometry([[0,.16],[.041,.17],[.055,.25],[.102,.31],[.091,.355],[.053,.376],[0,.365]]
+    .map(([r, y]) => new Vector2(r, y)), 14)
   const count = 70, golden = Math.PI * (3 - Math.sqrt(5)), up = new Vector3(0, 1, 0)
+  const stems = new InstancedMesh(stalk, std('#97516a', .43), count)
+  const crowns = new InstancedMesh(head, std('#ee9570', .39, 0, '#512435', .24), count)
+  const transform = new Group(), color = new Color()
   for (let i = 0; i < count; i++) {
     const y = 1 - 2 * (i + .5) / count, r = Math.sqrt(1 - y * y), a = i * golden
     const n = new Vector3(Math.cos(a) * r, y, Math.sin(a) * r)
-    const s = add(g, stalk, spike, [n.x * .98, n.y * .98, n.z * .98])
-    s.quaternion.setFromUnitVectors(up, n)
-    add(g, head, spike, [n.x * 1.3, n.y * 1.3, n.z * 1.3])
+    transform.position.copy(n).multiplyScalar(.98)
+    transform.quaternion.setFromUnitVectors(up, n)
+    transform.scale.set(.91 + .14 * Math.sin(i * 3.43), .91 + .13 * Math.cos(i * 4.12), .96)
+    transform.updateMatrix()
+    stems.setMatrixAt(i, transform.matrix)
+    crowns.setMatrixAt(i, transform.matrix)
+    crowns.setColorAt(i, color.setScalar(.81 + .19 * Math.cos(i * 15.21) ** 2))
   }
+  g.add(stems, crowns)
   g.position.y = 1.4
   const wrap = new Group()
   wrap.add(g)
@@ -214,21 +319,38 @@ function dna() {
   }
   // Upright, so the double helix shows its profile from any side. The second
   // strand is offset by less than half a turn: major and minor grooves.
-  add(g, tube(strand(0), .11, 400), std('#9fc3e8', .4))
-  add(g, tube(strand(Math.PI * .75), .11, 400), std('#e8d7a8', .4))
-  const colors = ['#e2574c', '#4caf6e', '#f2c14e', '#5b8de0']
-  const rung = new CylinderGeometry(.06, .06, 1, 8)
+  const groove = Math.PI * .75
+  for (const [phase, color] of [[0, '#a3d8e6'], [groove, '#dfcba2']] as const) {
+    const material = std(color, .32, .03, color, .10)
+    add(g, tube(strand(phase), .106, 192), material)
+    const joints = new InstancedMesh(new SphereGeometry(.142, 12, 8), material, turns * 10)
+    const matrix = new Matrix4()
+    for (let i = 0; i < joints.count; i++) {
+      const y = i * pitch / 10 + .17, a = y / pitch * Math.PI * 2 + phase
+      joints.setMatrixAt(i, matrix.makeTranslation(Math.cos(a) * radius, y, Math.sin(a) * radius))
+    }
+    g.add(joints)
+  }
+  const colors = ['#e57c72', '#70c1a8', '#e3b764', '#809de0'].map(hex => new Color(hex))
+  const rungs = new InstancedMesh(new CapsuleGeometry(.087, .82, 4, 10), std('#ffffff', .47), turns * 20)
+  const separator = new InstancedMesh(new SphereGeometry(.104, 12, 8), std('#f0e2c6', .43), turns * 10)
+  const transform = new Group(), up = new Vector3(0, 1, 0)
   for (let i = 0; i < turns * 10; i++) {
     const x = i * pitch / 10 + .17, a = x / pitch * Math.PI * 2
     const p1 = new Vector3(Math.cos(a) * radius, x, Math.sin(a) * radius)
-    const p2 = new Vector3(Math.cos(a + Math.PI * .75) * radius, x, Math.sin(a + Math.PI * .75) * radius)
+    const p2 = new Vector3(Math.cos(a + groove) * radius, x, Math.sin(a + groove) * radius)
     const mid = p1.clone().add(p2).multiplyScalar(.5)
+    separator.setMatrixAt(i, transform.matrix.makeTranslation(mid.x, mid.y, mid.z))
     for (const [j, end] of [p1, p2].entries()) {
-      const half = end.clone().add(mid).multiplyScalar(.5)
-      const m = add(g, rung, std(colors[(i + j * 2) % 4]!, .5), [half.x, half.y, half.z], [1, end.distanceTo(mid), 1])
-      m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), end.clone().sub(mid).normalize())
+      transform.position.copy(end).lerp(mid, .5)
+      transform.scale.y = end.distanceTo(mid)
+      transform.quaternion.setFromUnitVectors(up, end.clone().sub(mid).normalize())
+      transform.updateMatrix()
+      rungs.setMatrixAt(i * 2 + j, transform.matrix)
+      rungs.setColorAt(i * 2 + j, colors[(i + j * 2) % 4]!)
     }
   }
+  g.add(rungs, separator)
   g.userData.measure = 2 * radius
   return g
 }

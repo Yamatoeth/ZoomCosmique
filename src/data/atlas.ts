@@ -7,7 +7,9 @@ import { nearbyStarDetails } from './nearbyStarDetails'
 import { objects } from './objects'
 import type { CatalogPhoto } from './observationPhotos'
 import { familyNames, smallBodies } from './smallBodies'
-import { surveyObject, type SurveyFamily, type SurveyObject } from './surveyObjects'
+import { surveyObject, type Exoplanet, type SurveyFamily, type SurveyObject } from './surveyObjects'
+import { MOON_SOURCE, moons, moonsOf, parentNames } from './moons'
+import { PROBE_SOURCE, probes } from './probes'
 
 /**
  * The atlas: every object of the site in one searchable list, grouped by family.
@@ -15,16 +17,19 @@ import { surveyObject, type SurveyFamily, type SurveyObject } from './surveyObje
  * clusters, Local Group galaxies) get theirs from here.
  */
 
-export type AtlasFamily = FeatureFamily | SurveyFamily | 'micro' | 'ground' | 'solar' | 'asteroid' | 'comet' | 'dwarf' | 'star' | 'nebula' | 'cluster' | 'galaxy' | 'cosmic' | 'illustrated-web'
+export type AtlasFamily = FeatureFamily | SurveyFamily | 'micro' | 'ground' | 'solar' | 'asteroid' | 'comet' | 'dwarf' | 'star' | 'nebula' | 'cluster' | 'galaxy' | 'cosmic' | 'illustrated-web' | 'moon' | 'spacecraft'
 
 export const atlasFamilies: readonly { id: AtlasFamily; name: string; filter?: boolean }[] = [
   { id: 'micro', name: "Microscopic world" },
   { id: 'ground', name: "Terrestrial landmarks" },
   { id: 'solar', name: "Planet and star size comparisons" },
+  { id: 'moon', name: "Moons" },
+  { id: 'spacecraft', name: "Spacecraft leaving the Solar System" },
   { id: 'asteroid', name: "Asteroids", filter: true },
   { id: 'comet', name: "Comets", filter: true },
   { id: 'dwarf', name: "Dwarf planets", filter: true },
   { id: 'star', name: "Nearby stars" },
+  { id: 'exoplanet', name: "Exoplanet systems · gold", filter: true },
   { id: 'nebula', name: "Nebulae", filter: true },
   { id: 'cluster', name: "Star clusters", filter: true },
   { id: 'stellar-remnant', name: "Stellar remnants" },
@@ -52,7 +57,9 @@ export interface AtlasEntry {
   lightTravelYears?: number
   /** Flies to the real position (“Visit”) rather than jumping to a scale. */
   visit: boolean
-  card?: { caption: string; measure?: string; fact: string; source?: { title: string; url: string }; photo?: CatalogPhoto }
+  /** Other objects to visit from this card, such as a planet's moons. */
+  related?: readonly string[]
+  card?: { caption: string; measure?: string; fact: string; source?: { title: string; url: string }; photo?: CatalogPhoto; planets?: readonly Exoplanet[] }
 }
 
 const nebulaKinds = { emission: 'Emission nebula', planetary: 'Planetary nebula', remnant: 'Supernova remnant', dark: 'Dark nebula' }
@@ -62,11 +69,23 @@ const number = (value: number) => Math.round(value).toLocaleString('en-US')
 
 const fromObjects: AtlasEntry[] = objects.map(o => ({
   id: o.id, name: o.name, sizeMeters: o.sizeMeters, visit: isVisitable(o.id),
-  family: o.layer === 'micro' ? 'micro' : o.layer === 'ground' ? 'ground' : o.layer === 'space' ? 'solar' : 'cosmic',
+  related: moonsOf(o.id).map(moon => moon.id),
+  family: o.id === 'voyager-1' ? 'spacecraft' : o.layer === 'micro' ? 'micro' : o.layer === 'ground' ? 'ground' : o.layer === 'space' ? 'solar' : 'cosmic',
+}))
+
+const fromMoons: AtlasEntry[] = moons.map(m => ({
+  id: m.id, name: m.name, designations: [`${m.name} (${parentNames[m.parent]})`], family: 'moon', sizeMeters: m.diameterKm * 1000, visit: true,
+  related: [m.parent, ...moonsOf(m.parent).filter(other => other.id !== m.id).map(other => other.id)],
+  card: { caption: `Moon of ${parentNames[m.parent]}`, measure: 'Mean diameter', fact: m.fact, source: MOON_SOURCE },
+}))
+
+const fromProbes: AtlasEntry[] = probes.map(p => ({
+  id: p.id, name: p.name, family: 'spacecraft', visit: true,
+  card: { caption: `Spacecraft · launched ${p.launch}`, fact: `${p.fact} The marker extrapolates its JPL Horizons state vector from November 28, 2026 at constant velocity.`, source: PROBE_SOURCE },
 }))
 
 const fromSmallBodies: AtlasEntry[] = smallBodies.map(b => ({
-  id: b.id, name: b.name, family: b.family, sizeMeters: b.diameterKm * 1000, visit: true,
+  id: b.id, name: b.name, family: b.family, sizeMeters: b.diameterKm * 1000, visit: true, related: moonsOf(b.id).map(moon => moon.id),
   card: { caption: familyNames[b.family], measure: 'Mean diameter', fact: b.fact, source: b.source },
 }))
 
@@ -121,10 +140,12 @@ const fromNearbyStars: AtlasEntry[] = nearbyStars.map(star => {
 })
 
 const seen = new Set<string>()
-export const atlas: readonly AtlasEntry[] = [...fromObjects, ...fromSmallBodies, ...fromDeepSky, ...fromGalaxies, ...fromFeaturedGalaxies, ...fromCosmicFeatures, ...fromNearbyStars]
+export const atlas: readonly AtlasEntry[] = [...fromObjects, ...fromMoons, ...fromProbes, ...fromSmallBodies, ...fromDeepSky, ...fromGalaxies, ...fromFeaturedGalaxies, ...fromCosmicFeatures, ...fromNearbyStars]
   .filter(e => !seen.has(e.id) && seen.add(e.id))
 
 const atlasById = new Map(atlas.map(entry => [entry.id, entry]))
+
+
 
 export function fromSurveyObject(object: SurveyObject): AtlasEntry {
   return {
@@ -132,7 +153,7 @@ export function fromSurveyObject(object: SurveyObject): AtlasEntry {
     distanceLy: object.distanceLy, distanceRangeLy: object.distanceRangeLy, redshift: object.redshift,
     lightTravelYears: object.lightTravelYears, sizeMeters: object.sizeLy ? object.sizeLy * LY : undefined,
     visit: Boolean(object.positionLy),
-    card: { caption: object.caption, measure: 'Estimated diameter', fact: object.fact, source: object.source },
+    card: { caption: object.caption, measure: 'Estimated diameter', fact: object.fact, source: object.source, planets: object.planets },
   }
 }
 
@@ -146,6 +167,17 @@ export function atlasEntry(id: string | null) {
 
 /** Fold accents and apostrophe variants for forgiving search. */
 export const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/’/g, "'").toLowerCase()
+
+const slugify = (text: string) => normalize(text).replace(/'/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const pageSlugs = new Map<string, string>()
+for (const entry of atlas) {
+  const base = slugify(entry.name) || entry.id
+  const slug = [...pageSlugs.values()].includes(base) ? `${base}-${slugify(entry.id)}` : base
+  pageSlugs.set(entry.id, slug)
+}
+
+/** Curated entries get a static page at /objects/<English slug>/ (see site/objects.ts). */
+export const objectPageSlug = (id: string) => pageSlugs.get(id) ?? null
 
 function editDistance(a: string, b: string) {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i)

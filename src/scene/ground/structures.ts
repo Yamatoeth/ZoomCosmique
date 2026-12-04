@@ -1,4 +1,4 @@
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Mesh, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three'
+import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Mesh, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Sculpt } from './sculpt'
 
@@ -49,8 +49,9 @@ function fuselage() {
     [.454, .101, .033, .039, .034], [.480, .101, .022, .024, .023], [.496, .102, .010, .011, .011],
     [.50, .102, 0, 0, 0],
   ] as const
-  const positions: number[] = [], indices: number[] = []
-  const sides = 40
+  const positions: number[] = [], indices: number[] = [], colors: number[] = []
+  const ivory = new Color('#f5f1e7'), teal = new Color('#1e6670'), belly = new Color('#b5c3c4'), tint = new Color()
+  const sides = 96
   for (let i = 0; i < sections.length; i++) {
     const [x, y, width, upper, lower] = sections[i]!
     for (let j = 0; j < sides; j++) {
@@ -58,6 +59,10 @@ function fuselage() {
       const vertical = Math.cos(angle)
       const height = vertical < 0 ? lower : upper
       positions.push(x, y + height * vertical, width * Math.sin(angle))
+      const stripe = -.25 + .22 * Math.sin((x + .12) * 5.8)
+      const ink = Math.max(0, 1 - Math.abs(vertical - stripe) * 13)
+      tint.copy(vertical < -.47 ? belly : ivory).lerp(teal, ink)
+      colors.push(tint.r, tint.g, tint.b)
       if (i > 0) {
         const a = (i-1)*sides+j, b = (i-1)*sides+(j+1)%sides
         indices.push(a, b, a+sides, b, b+sides, a+sides)
@@ -66,6 +71,7 @@ function fuselage() {
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   return geometry
@@ -74,9 +80,11 @@ function fuselage() {
 export function plane() {
   const s = new Sculpt()
   const hull = '#f2f3ef', wing = '#c2cacf', glass = '#263944', tyre = '#252e33'
-  s.mesh(hull, fuselage())
+  const body = s.mesh('#ffffff', fuselage())
+  body.material.vertexColors = true
+  body.material.roughness = .36
   // A swept vertical stabilizer and two horizontal tailplanes.
-  s.mesh(hull, plate([[-.473,0],[-.244,0],[-.404,.145],[-.447,.155],[-.468,.143]], .008), [0,.123,.004], [-Math.PI/2,0,0])
+  s.mesh('#2b6770', plate([[-.473,0],[-.244,0],[-.404,.145],[-.447,.155],[-.468,.143]], .008), [0,.123,.004], [-Math.PI/2,0,0])
   const windowLens = new SphereGeometry(1, 10, 6)
   for (const side of [-1, 1]) {
     const wingShape = plate([[.138,.027*side],[.079,.091*side],[-.145,.446*side],[-.190,.450*side],
@@ -88,6 +96,9 @@ export function plane() {
     }
     wingShape.computeVertexNormals()
     s.mesh(wing, wingShape, [0,.075,0])
+    for (const [x, z, y, length] of [[-.168,.373,.122,.115],[-.146,.274,.111,.085],[-.116,.188,.099,.063]] as const) {
+      s.box('#7e9298', [x, y, side*z], [.0035, .0015, length], [side*.12, -.16*side, 0])
+    }
     s.mesh(hull, plate([[-.19,0],[-.145,0],[-.173,.031],[-.193,.035]], .003),
       [0,.128,side*.446], [-Math.PI/2,0,0])
     s.mesh(wing, plate([[-.31,.012*side],[-.448,.175*side],[-.482,.180*side],[-.446,.018*side]], .008), [0,.118,0])
@@ -95,7 +106,7 @@ export function plane() {
       s.beam(wing, [x,.108,side*z],[x+.017,.057,side*z],.007,.012)
       const nacelle = new LatheGeometry([[.008,-.045],[.014,-.036],[.019,-.029],[.021,.020],[.020,.033],
         [.017,.038],[.014,.034],[.014,.024]].map(([r,h])=>new Vector2(r,h)), 28)
-      s.mesh(hull, nacelle, [x+.022,.047,z*side], [0,0,-Math.PI/2])
+      s.mesh(hull, nacelle, [x+.022,.047,z*side], [0,0,-Math.PI/2]).material.roughness = .38
       s.beam(tyre, [x+.046,.047,z*side],[x+.049,.047,z*side],.014,.014,28)
       s.beam(wing, [x+.049,.047,z*side],[x+.055,.047,z*side],.004,.002,12)
     }
@@ -104,8 +115,12 @@ export function plane() {
     }
     for (let i=0;i<32;i++) {
       const x = -.264+i*.0204
-      if ([2,11,20,29].includes(i)) continue
       const z = x < -.16 ? .041 + (x+.264)*.04 : .045
+      if ([2,11,20,29].includes(i)) {
+        s.box('#a6babb', [x, .107, side * z], [.008, .016, .003])
+        s.mesh(glass, windowLens, [x, .113, side * (z + .002)]).scale.set(.002, .003, .001)
+        continue
+      }
       s.mesh(glass, windowLens, [x,.113,side*z]).scale.set(.004,.004,.0025)
     }
     for (let i=0;i<10;i++) {
@@ -117,6 +132,9 @@ export function plane() {
     s.beam(wing, [-.052,.085,side*.041],[-.052,.018,side*.054],.006)
     for (const x of [-.067,-.041]) s.ellipsoid(tyre,[x,.014,side*.055],[.014,.014,.010])
     s.ellipsoid(tyre,[.328,.011,side*.007],[.011,.011,.005])
+    const nav = s.ellipsoid(side < 0 ? '#d6393d' : '#379f77', [-.167,.126,side*.443], [.006,.003,.004])
+    nav.material.emissive.copy(nav.material.color)
+    nav.material.emissiveIntensity = .48
   }
   s.beam(wing,[.328,.08,0],[.328,.012,0],.005)
   return assemble(s)
@@ -124,7 +142,7 @@ export function plane() {
 
 export function station() {
   const s = new Sculpt()
-  const alloy = '#c5cbd0', truss = '#b99b60', module = '#e0e0d5', cell = '#314363'
+  const alloy = '#9babb4', truss = '#b89b6d', module = '#e7e4dc', cell = '#37445d'
   const spineY = .077
   s.beam(truss,[-.50,spineY,0],[.50,spineY,0],.010,.010,8)
   for (const z of [-.012,.012]) {
@@ -143,7 +161,10 @@ export function station() {
         const px = x + d*.031
         s.box(truss,[px,spineY,sign*.157],[.059,.004,.209])
         for (let i=0;i<9;i++) {
-          s.box(i%3===0 ? '#435576' : cell,[px,spineY+.0028,sign*(.068+i*.0225)],[.055,.002,.0206])
+          const row = sign*(.068+i*.0225)
+          const panel = s.box(i%3===0 ? '#5d6380' : cell,[px,spineY+.0028,row],[.055,.002,.0206])
+          panel.material.roughness = .32
+          for (const lane of [-1, 0, 1]) s.box('#a28a69', [px+lane*.014,spineY+.004,row], [.0008,.0006,.0206])
         }
       }
     }
@@ -159,6 +180,12 @@ export function station() {
   laboratory([-.106,spineY,.056],[.092,spineY,.056],.021)
   laboratory([.045,spineY,-.126],[.045,spineY,-.016],.014)
   s.ellipsoid(alloy,[0,spineY,-.179],[.022,.021,.014])
+  const cupola = s.ellipsoid('#354c60',[.019,spineY+.021,.092],[.014,.011,.014])
+  cupola.material.roughness = .27
+  for (const side of [-1, 1]) {
+    s.beam(alloy,[0,spineY+.015,side*.144],[.030,spineY+.042,side*.162],.0018)
+    s.ellipsoid('#e3d6bc',[.030,spineY+.042,side*.162],[.011,.003,.009],[0,side*.3,.4])
+  }
   for (const side of [-1,1]) {
     for (let i=0;i<5;i++) {
       s.box('#d7d9d5',[side*(.069+i*.013),.066,-.076],[.011,.006,.106], [-.11,0,0])
@@ -232,6 +259,12 @@ export function eiffel() {
     for (const k of [-1,1]) {
       s.box(brace,[k*r,y+.005,0],[.0017,.007,2*r])
       s.box(brace,[0,y+.005,k*r],[2*r,.007,.0017])
+      const bays = y === first ? 12 : y === second ? 8 : 4
+      for (let i = 0; i < bays; i++) {
+        const x = r * (2 * (i + .5) / bays - 1)
+        s.box('#463a32', [x,y-h*.33,k*r], [r/bays,.004,.002])
+        s.box('#463a32', [k*r,y-h*.33,x], [.002,.004,r/bays])
+      }
     }
   }
   s.beam(bronze,[0,top,0],[0,.907,0],.011,.0075,12)

@@ -1,25 +1,20 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { formatLength, formatYears } from '../core/units'
 import { LY } from '../data/cosmos'
 import { objects } from '../data/objects'
 import { m87, sagittarius } from '../data/blackHoles'
 import { frameScale, useScaleStore } from '../state/useScaleStore'
-import { atlasEntry } from '../data/atlas'
+import { atlasEntry, objectPageSlug } from '../data/atlas'
 import { relatedCosmicVisits } from '../data/cosmicFeatures'
 import { observationPhotos, photoRights, type CatalogPhoto } from '../data/observationPhotos'
 import { microDiagrams, type MicroDiagram } from '../data/microDiagrams'
 import { isVisitable } from '../core/visitTargets'
+import { Compare } from './Compare'
+import { comparisonMeasurement, profileMeasure } from '../data/measurements'
+import type { Exoplanet } from '../data/surveyObjects'
 
 const captions = { ground: 'Terrestrial landmark', space: 'Celestial body', micro: 'Microscopic world', cosmic: 'Cosmic structure' }
 
-const measure: Record<string, string> = {
-  ant: 'Length', bacterium: 'Length', tardigrade: 'Length', hair: 'Thickness', sand: 'Size', coin: 'Diameter',
-  human: 'Height', giraffe: 'Height', sequoia: 'Height', eiffel: 'Height', burj: 'Height', everest: 'Altitude',
-  whale: 'Length', trex: 'Length', diplodocus: 'Length', plane: 'Length', station: 'Span', hurricane: 'Diameter',
-  atom: 'Two Bohr radii', xray: 'Wavelength', gamma: 'Wavelength',
-  voyager: 'Reference distance from the Sun', sedna: 'Aphelion distance', 'proxima-distance': 'Distance',
-  hand: 'Length', phone: 'Height', stadium: 'Major axis', city: 'Extent',
-}
 
 function PhotoFigure({ path, photo }: { path: string; photo: CatalogPhoto }) {
   const rights = photoRights[photo.rights ?? 'ccBy']
@@ -46,11 +41,89 @@ function DiagramFigure({ id, diagram }: { id: string; diagram: MicroDiagram }) {
   </figure>
 }
 
+function ObjectPanel({ name, caption, badge, measurements, actions, children, close }: {
+  name: string
+  caption: string
+  badge?: string
+  measurements: ReactNode
+  actions: ReactNode
+  children: ReactNode
+  close: () => void
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const start = useRef<{ id: number; y: number } | null>(null)
+  const begin = (event: PointerEvent<HTMLElement>) => {
+    if (!window.matchMedia('(max-width: 650px)').matches || event.pointerType !== 'touch' || !event.isPrimary) return
+    start.current = { id: event.pointerId, y: event.clientY }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const end = (event: PointerEvent<HTMLElement>) => {
+    if (start.current?.id !== event.pointerId) return
+    const delta = event.clientY - start.current.y
+    start.current = null
+    if (Math.abs(delta) > 24) setExpanded(delta < 0)
+  }
+
+  return <div className="info-slot">
+    <aside className={expanded ? 'info-card open expanded' : 'info-card open'} data-hud-block aria-labelledby="info-title" tabIndex={0}>
+      <header className="info-heading" onPointerDown={begin} onPointerUp={end} onPointerCancel={() => { start.current = null }}>
+        <div className="caption">{caption}</div>
+        <h2 id="info-title" aria-live="polite">{name}</h2>
+      </header>
+      {badge && <span className="info-badge">{badge}</span>}
+      <dl>{measurements}</dl>
+      <div className="info-actions info-primary">
+        {actions}
+        <button type="button" className="mode info-expand" aria-expanded={expanded} aria-controls="object-details"
+          onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide details' : 'Details'}</button>
+      </div>
+      <div className="info-details" id="object-details">{children}</div>
+      <button type="button" className="mode icon-button close" aria-label="Close object profile" onClick={close}>×</button>
+    </aside>
+  </div>
+}
+
+const planetNumber = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 })
+const orbitalPeriod = (days: number) => days >= 730 ? `${planetNumber.format(days / 365.25)} yr` : `${planetNumber.format(days)} d`
+
+/** Planets of an exoplanet system. Earth = 1 for radius and mass. */
+function PlanetTable({ planets }: { planets: readonly Exoplanet[] }) {
+  return <div className="planet-table">
+    <table>
+      <caption className="caption">Confirmed planets · Earth = 1</caption>
+      <thead><tr><th scope="col">Planet</th><th scope="col">Radius</th><th scope="col">Mass</th><th scope="col">Orbit</th><th scope="col">Found</th></tr></thead>
+      <tbody>{planets.map(planet => <tr key={planet.name}>
+        <th scope="row">{planet.name}</th>
+        <td>{planet.radius === null ? '—' : planetNumber.format(planet.radius)}</td>
+        <td>{planet.mass === null ? '—' : planetNumber.format(planet.mass)}</td>
+        <td>{planet.period === null ? '—' : orbitalPeriod(planet.period)}</td>
+        <td title={planet.method}>{planet.year ?? '—'}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>
+}
+
+/** Copy a link that reopens this object, and point to its static page when it has one. */
+function ShareLinks({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => setCopied(false), [id])
+  const base = `${window.location.origin}${import.meta.env.BASE_URL}`
+  const copy = () => {
+    void navigator.clipboard?.writeText(`${base}?object=${encodeURIComponent(id)}`).then(() => setCopied(true), () => setCopied(false))
+  }
+  return <div className="info-share">
+    <button type="button" className="mode" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+    <span className="sr-only" role="status">{copied ? 'Link copied to the clipboard' : ''}</span>
+    {objectPageSlug(id) && <a className="info-source" href={`${import.meta.env.BASE_URL}objects/${objectPageSlug(id)}/`}>Read the full page</a>}
+  </div>
+}
+
 export function InfoCard() {
   const selected = useScaleStore(s => s.selected)
   const select = useScaleStore(s => s.select)
   const object = objects.find(o => o.id === selected)
   const entry = atlasEntry(selected)
+  const comparable = entry && comparisonMeasurement(entry)
   const photo = entry?.card?.photo ?? (selected ? observationPhotos[selected] : undefined)
   const diagram = object?.layer === 'micro' ? microDiagrams[object.id] : undefined
   const visitable = selected ? isVisitable(selected) : false
@@ -62,6 +135,15 @@ export function InfoCard() {
   const visitTo = useScaleStore(s => s.visitTo)
   const leaveVisit = useScaleStore(s => s.leaveVisit)
   const go = () => visitable && selected ? visitTo(selected) : object && select(object.id, true)
+  const close = () => select(null)
+  const actions = <>
+    {canFrame && <button type="button" className="mode" onClick={event => {
+      go()
+      event.currentTarget.closest('aside')?.focus()
+    }}>Go to object</button>}
+    {visiting && <button type="button" className="mode" onClick={leaveVisit}>← Back to exploration</button>}
+    {comparable && <Compare first={comparable} />}
+  </>
 
   useEffect(() => {
     if (!object) return
@@ -76,6 +158,14 @@ export function InfoCard() {
         && Math.abs(state.targetL - scale) > 1.6) select(null)
     })
   }, [object, select])
+
+  useEffect(() => {
+    // The address bar always reopens the card on screen.
+    const url = new URL(window.location.href)
+    if (selected) url.searchParams.set('object', selected)
+    else url.searchParams.delete('object')
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+  }, [selected])
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -98,65 +188,49 @@ export function InfoCard() {
       ? `${formatYears(range[0])} to ${formatYears(range[1])}`
       : travel !== undefined ? `≈ ${formatYears(travel)}` : undefined
     const size = entry.sizeMeters
-    const related = relatedCosmicVisits[entry.id]?.map(id => atlasEntry(id))
-    return <div className="info-slot">
-      <aside className="info-card open" data-hud-block key={entry.id} aria-labelledby="info-title" tabIndex={0}>
-        <div className="caption">{card.caption}</div>
-        <h2 id="info-title" aria-live="polite">{entry.name}</h2>
-        <div className="info-summary">
-          <dl>
-            {size !== undefined && <div><dt>{card.measure}</dt><dd>{formatLength(size)}</dd></div>}
-            {distance
-              ? <div><dt>{entry.redshift ? 'Comoving distance' : 'Distance'}</dt><dd>{distance}</dd></div>
-              : size !== undefined && <div><dt>Order of magnitude</dt><dd>10<sup>{Math.log10(size).toLocaleString('en-US', { maximumFractionDigits: 1 })}</sup> m</dd></div>}
-            {travelTime && <div><dt>Light travel time</dt><dd>{travelTime}</dd></div>}
-            {entry.redshift && <div><dt>Redshift (z)</dt><dd>{entry.redshift.toLocaleString('en-US', { maximumFractionDigits: 4 })}</dd></div>}
-          </dl>
-          {photo && <PhotoFigure photo={photo} path={`${entry.family === 'nebula' ? 'nebuleuses' : 'observations'}/${photo.assetId ?? entry.id}`} />}
-        </div>
-        <p>{card.fact}</p>
-        <div className="info-actions">
-          {canFrame && <button type="button" className="mode" onClick={go}>Go to object</button>}
-          {visiting && <button type="button" className="mode" onClick={leaveVisit}>← Back to exploration</button>}
-          {related?.map(target => target && <button key={target.id} type="button" className="mode" onClick={() => visitTo(target.id)}>
-            Visit {target.name}
-          </button>)}
-          {card.source && <a className="info-source" href={card.source.url}>{card.source.title}</a>}
-        </div>
-        <button type="button" className="mode icon-button close" aria-label="Close object profile" onClick={() => select(null)}>×</button>
-      </aside>
-    </div>
+    const related = (entry.related?.length ? entry.related : relatedCosmicVisits[entry.id])?.map(id => atlasEntry(id))
+    const distanceMeasure = distance && <div><dt>{entry.redshift ? 'Comoving distance' : 'Distance'}</dt><dd>{distance}</dd></div>
+    return <ObjectPanel name={entry.name} caption={card.caption} actions={actions} close={close} measurements={<>
+      {size !== undefined ? <div><dt>{card.measure}</dt><dd>{formatLength(size)}</dd></div> : distanceMeasure}
+      {travelTime && <div><dt>Light travel time</dt><dd>{travelTime}</dd></div>}
+    </>}>
+      {(size !== undefined || entry.redshift) && <dl className="info-more-measures">
+        {size !== undefined && (distanceMeasure || <div><dt>Order of magnitude</dt><dd>10<sup>{Math.log10(size).toLocaleString('en-US', { maximumFractionDigits: 1 })}</sup> m</dd></div>)}
+        {entry.redshift && <div><dt>Redshift (z)</dt><dd>{entry.redshift.toLocaleString('en-US', { maximumFractionDigits: 4 })}</dd></div>}
+      </dl>}
+      <p>{card.fact}</p>
+      {card.planets && <PlanetTable planets={card.planets} />}
+      {photo && <PhotoFigure photo={photo} path={`${entry.family === 'nebula' ? 'nebuleuses' : 'observations'}/${photo.assetId ?? entry.id}`} />}
+      <div className="info-actions">
+        {related?.map(target => target && <button key={target.id} type="button" className="mode" onClick={() => visitTo(target.id)}>
+          Visit {target.name}
+        </button>)}
+        {card.source && <a className="info-source" href={card.source.url}>{card.source.title}</a>}
+      </div>
+      <ShareLinks id={entry.id} />
+    </ObjectPanel>
   }
   if (!object) return null
-  return <div className="info-slot">
-    <aside className="info-card open" data-hud-block key={object.id} aria-labelledby="info-title" tabIndex={0}>
-      <div className="caption">{object.id === m87.id ? 'Supermassive black hole' : captions[object.layer]}</div>
-      <h2 id="info-title" aria-live="polite">{object.name}</h2>
-      {object.measure && <span className="info-badge">{object.measure.badge}</span>}
-      <div className="info-summary">
-        <dl>
-          <div>
-            <dt>{object.measure?.label ?? (object.id === m87.id || object.id === sagittarius.id ? 'Horizon diameter (non-rotating)' : measure[object.visual] ?? 'Diameter')}</dt>
-            <dd>{object.measure?.prefix}{formatLength(object.sizeMeters)}</dd>
-          </div>
-          <div>
-            <dt>Order of magnitude</dt>
-            <dd>10<sup>{Math.log10(object.sizeMeters).toLocaleString('en-US', { maximumFractionDigits: 1 })}</sup> m</dd>
-          </div>
-        </dl>
-        {photo && <PhotoFigure photo={photo} path={`observations/${photo.assetId ?? object.id}`} />}
-        {diagram && <DiagramFigure id={object.id} diagram={diagram} />}
+  return <ObjectPanel name={object.name} caption={object.id === m87.id ? 'Supermassive black hole' : captions[object.layer]}
+    badge={object.measure?.badge} actions={actions} close={close} measurements={<>
+      <div>
+        <dt>{profileMeasure(object)}</dt>
+        <dd>{object.measure?.prefix}{formatLength(object.sizeMeters)}</dd>
       </div>
-      <p>{object.fact}</p>
-      {(object.source || canFrame || visiting) && <div className="info-actions">
-        {canFrame && <button type="button" className="mode" onClick={event => {
-          go()
-          event.currentTarget.closest('aside')?.focus()
-        }}>Go to object</button>}
-        {visiting && <button type="button" className="mode" onClick={leaveVisit}>← Back to exploration</button>}
-        {object.source && <a className="info-source" href={object.source.url}>{object.source.title}</a>}
-      </div>}
-      <button type="button" className="mode icon-button close" aria-label="Close object profile" onClick={() => select(null)}>×</button>
-    </aside>
-  </div>
+      <div className="info-secondary">
+        <dt>Order of magnitude</dt>
+        <dd>10<sup>{Math.log10(object.sizeMeters).toLocaleString('en-US', { maximumFractionDigits: 1 })}</sup> m</dd>
+      </div>
+    </>}>
+    <p>{object.fact}</p>
+    {photo && <PhotoFigure photo={photo} path={`observations/${photo.assetId ?? object.id}`} />}
+    {diagram && <DiagramFigure id={object.id} diagram={diagram} />}
+    {entry?.related?.length ? <div className="info-actions">
+      {entry.related.map(id => atlasEntry(id)).map(target => target && <button key={target.id} type="button" className="mode" onClick={() => visitTo(target.id)}>
+        Visit {target.name}
+      </button>)}
+    </div> : null}
+    {object.source && <a className="info-source" href={object.source.url}>{object.source.title}</a>}
+    <ShareLinks id={object.id} />
+  </ObjectPanel>
 }

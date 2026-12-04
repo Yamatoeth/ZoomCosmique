@@ -16,6 +16,8 @@ const sources: [string, string, string, string, string?][] = [
   ['Supernova remnants', 'SNRcat, Ferrand and Safi-Harb (2012)', 'https://snrcat.physics.umanitoba.ca/', 'Sky positions and distance ranges'],
   ['Distant galaxies and quasars', 'DESI Collaboration (2026), Data Release 1', 'https://doi.org/10.3847/1538-3881/ae4c43', 'Sample derived from the survey · CC BY 4.0 and credits', `${import.meta.env.BASE_URL}data/desi-attribution.txt`],
   ['Voyager 1 and Sedna', 'State vector and orbital elements, NASA/JPL Horizons', 'https://ssd.jpl.nasa.gov/horizons/', 'NASA/JPL public data', nasa],
+  ['Major moons and outbound spacecraft', 'Osculating elements and state vectors, NASA/JPL Horizons. Moon sizes from JPL planetary satellite physical parameters', 'https://ssd.jpl.nasa.gov/sats/phys_par/', 'NASA/JPL public data', nasa],
+  ['Exoplanets', 'This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with NASA under the Exoplanet Exploration Program. Planetary Systems Composite Parameters table', 'https://exoplanetarchive.ipac.caltech.edu/', 'Acknowledgement policy', 'https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html'],
   ['Planet orbits', 'E. M. Standish, “Keplerian Elements for Approximate Positions of the Major Planets,” NASA/JPL', 'https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'NASA/JPL public data', nasa],
   ['Asteroids, comets, and dwarf planets', 'Orbital elements and diameters, JPL Small-Body Database', 'https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html', 'NASA/JPL public data', nasa],
   ['Nebulae and clusters', 'Coordinates from SIMBAD (CDS). Distances from Menten et al. 2007, Melis et al. 2014, Perryman et al. 1998, Smith 2006, and Harris 2010', 'https://simbad.cds.unistra.fr/', 'Illustrative 3D renderings'],
@@ -39,7 +41,7 @@ export function Credits() {
       <h2 id="credits-title">Credits and sources</h2>
       <ul>{sources.map(([name, credit, source, license, terms]) =>
         <li key={name}><strong>{name}</strong> · <a href={source}>{credit}</a> · {terms ? <a href={terms}>{license}</a> : license}</li>)}</ul>
-      <p>Distances in 2MRS and DESI are estimated from redshift. The catalog lets you toggle the cosmic web illustration and the DESI survey independently. The landscape, other surfaces, and the diffuse disk of the Milky Way are generated procedurally.</p>
+      <p>Distances in 2MRS and DESI are estimated from redshift. Use Layers to toggle the cosmic web illustration and the DESI survey independently. The landscape, other surfaces, and the diffuse disk of the Milky Way are generated procedurally.</p>
       <form method="dialog"><button className="mode">Close</button></form>
     </dialog>
   </>

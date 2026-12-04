@@ -3,7 +3,8 @@ import { clusters, featuredGalaxies, localGroup, nearbyStars, skyPosition } from
 import { cosmicFeatures } from '../../data/cosmicFeatures'
 import { m87, sagittarius } from '../../data/blackHoles'
 import { deepSky } from '../../data/deepSky'
-import { BETELGEUSE, GALACTIC_CENTER, M87_POSITION, SEDNA_APHELION_POSITION, SUN, VOYAGER } from './anchors'
+import { BETELGEUSE, GALACTIC_CENTER, M87_POSITION, PROBES, SEDNA_APHELION_POSITION, SUN, VOYAGER } from './anchors'
+import { probes } from '../../data/probes'
 
 export interface CosmicLabel {
   id: string
@@ -15,6 +16,8 @@ export interface CosmicLabel {
   to: number
   card?: string
   ephemeris?: boolean
+  /** Spacecraft shown only once its trajectory is a straight escape path. */
+  escapeJd?: number
   /** Catalogue family, for the scene filters. */
   family?: string
 }
@@ -22,7 +25,8 @@ export interface CosmicLabel {
 const at = (o: Parameters<typeof skyPosition>[0]) => SUN.clone().add(skyPosition(o))
 
 export const cosmicLabels: readonly CosmicLabel[] = [
-  { id: 'voyager-1', name: 'Voyager 1', position: VOYAGER, from: 13, to: 14.45, card: 'voyager-1', ephemeris: true },
+  { id: 'voyager-1', name: 'Voyager 1', position: VOYAGER, from: 13, to: 14.45, card: 'voyager-1', ephemeris: true, escapeJd: 2_444_555.5 },
+  ...probes.map(probe => ({ id: probe.id, name: probe.name, position: PROBES[probe.id]!, from: 12.85, to: 14.3, card: probe.id, escapeJd: probe.escapeJd })),
   { id: 'sedna', name: 'Sedna’s aphelion · 937 AU', position: SEDNA_APHELION_POSITION, from: 13.85, to: 15.05, card: 'sedna', ephemeris: true },
   { id: 'soleil', name: 'Sun', position: SUN, from: 15.3, to: 20.2 },
   { id: 'betelgeuse', name: 'Betelgeuse', position: BETELGEUSE, from: 17.6, to: 20.1, card: 'betelgeuse' },

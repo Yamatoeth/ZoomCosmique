@@ -125,7 +125,7 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
     if (subjects) {
       const { L, focusWorld, selected, visit, visitWeight } = useScaleStore.getState()
       if (camera instanceof PerspectiveCamera) {
-        const stage = selected && size.width <= 650 ? document.querySelector('.hud-stage')?.getBoundingClientRect() : null
+        const stage = size.width <= 650 ? document.querySelector('.hud-stage')?.getBoundingClientRect() : null
         const target = stage ? clamp((size.height - stage.top - stage.bottom) / 2, 0, size.height * .29) : 0
         const previous = drawerOffset.current
         // Keep the subject in the visible stage while preserving its measured scale.

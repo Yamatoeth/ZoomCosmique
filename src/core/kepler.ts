@@ -15,7 +15,7 @@ import type { SmallBodyOrbit } from '../data/smallBodies'
  */
 
 export const J2000 = 2451545
-/** All Solar System positions use the same Julian date, captured on page load. */
+/** Julian date at page load. Moving positions read the simulated date from `useTimeStore` instead. */
 export const orbitalEpoch = Date.now() / 86_400_000 + 2_440_587.5
 
 export interface OrbitElements {

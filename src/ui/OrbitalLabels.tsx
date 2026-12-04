@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { orbits } from '../data/orbits'
 import { familyNames, smallBodies } from '../data/smallBodies'
+import { moons, parentNames } from '../data/moons'
 import { useScaleStore } from '../state/useScaleStore'
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
@@ -15,6 +16,10 @@ export function OrbitalLabels({ element }: { element: RefObject<HTMLDivElement> 
     {smallBodies.map(b => <button type="button" className={`ground-tag orbit-tag small-tag small-${b.family}`} data-small={b.id} key={b.id}
       onClick={() => visitTo(b.id)} title={`${familyNames[b.family]} · click to visit`}>
       {b.name}<small>{familyNames[b.family]}</small>
+    </button>)}
+    {moons.map(m => <button type="button" className="ground-tag orbit-tag small-tag moon-tag" data-moon={m.id} key={m.id}
+      onClick={() => select(m.id)} title={`Moon of ${parentNames[m.parent]}`}>
+      {m.name}<small>{parentNames[m.parent]}</small>
     </button>)}
   </div>
 }

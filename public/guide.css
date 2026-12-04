@@ -58,6 +58,17 @@ body:has(.site-startup) { margin: 0; background: #091514; }
 .guide-foot { border-top: 1px solid var(--line); padding-block: 1.15rem 2.2rem; font-size: .87rem; }
 .site-startup { padding-block: clamp(1.8rem, 9vw, 5rem); max-width: 50rem; }
 .site-startup li + li { margin-top: .55rem; }
+.object-family { margin: 0 0 .7rem; font-size: .84rem; letter-spacing: .08em; text-transform: uppercase; }
+.object-family a { text-decoration: none; }
+.object-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .8rem; margin: 1.25rem 0 0; }
+.object-facts div { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .3rem; background: var(--panel); }
+.object-facts dt { color: var(--soft); font-size: .85rem; }
+.object-facts dd { margin: .2rem 0 0; font-size: 1.15rem; color: var(--accent); }
+.object-toc ul { list-style: none; margin: 2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem .9rem; }
+.object-toc span { color: var(--soft); font-size: .85rem; }
+.object-list { list-style: none; margin: 1rem 0 0; padding: 0; columns: 15rem; column-gap: 2rem; }
+.object-list li { margin-block: .3em; break-inside: avoid; }
+.object-group { max-width: none; scroll-margin-top: 1rem; }
 @media (max-width: 650px) {
   .guide-hero--index { grid-template-columns: 1fr; }
   .guide-section th, .guide-section td { font-size: .86rem; padding-inline-end: .32rem; }

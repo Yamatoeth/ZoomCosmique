@@ -5,9 +5,10 @@ import { Sculpt } from './sculpt'
 
 export function phone() {
   const s = new Sculpt()
-  s.mesh('#202b30', new RoundedBoxGeometry(.51, 1, .070, 4, .034))
-  s.mesh('#53696e', new RoundedBoxGeometry(.487, .978, .017, 4, .008), [0, 0, .037])
+  s.mesh('#283538', new RoundedBoxGeometry(.51, 1, .070, 4, .034)).material.roughness = .36
+  s.mesh('#708383', new RoundedBoxGeometry(.487, .978, .017, 4, .008), [0, 0, .037]).material.roughness = .30
   const display = s.mesh('#163d46', new RoundedBoxGeometry(.454, .924, .010, 4, .005), [0, 0, .049])
+  display.material.roughness = .24
   display.material.emissive.set('#2b9d9a')
   display.material.emissiveIntensity = .46
   const wallpaper = s.box('#354d77', [0, .255, .055], [.423, .335, .002])
@@ -27,8 +28,11 @@ export function phone() {
   s.box('#53696e', [.258, .178, -.003], [.012, .137, .029])
   s.mesh('#142027', new RoundedBoxGeometry(.158, .171, .035, 4, .015), [-.135, .365, -.042])
   for (const y of [.329, .397]) {
-    s.mesh('#334b62', new CylinderGeometry(.028, .028, .015, 20), [-.141, y, -.066], [Math.PI / 2, 0, 0])
+    s.mesh('#657476', new CylinderGeometry(.030, .031, .012, 28), [-.141, y, -.064], [Math.PI / 2, 0, 0])
+    s.mesh('#182735', new CylinderGeometry(.024, .024, .009, 28), [-.141, y, -.070], [Math.PI / 2, 0, 0]).material.roughness = .22
+    s.ellipsoid('#516e83', [-.145, y + .004, -.075], [.009, .008, .004]).material.roughness = .19
   }
+  s.ellipsoid('#ddcbb0', [-.088, .363, -.061], [.010, .010, .003])
   s.group.rotation.y = HIKER_YAW
   s.group.userData.measure = 1
   return s.group
@@ -76,12 +80,13 @@ function pitch() {
   return s.group
 }
 
-function ovalBand(inner: number, outer: number, low: number, high: number) {
+function ovalBand(inner: number, outer: number, low: number, high: number, corrugation = 0) {
   const positions: number[] = [], triangles: number[] = []
   const segments = 104, depth = .76
   for (let i = 0; i <= segments; i++) {
     const theta = i * 2 * Math.PI / segments, x = Math.cos(theta), z = Math.sin(theta) * depth
-    positions.push(inner * x, low, inner * z, outer * x, high, outer * z)
+    const rib = corrugation * Math.cos(theta * 26)
+    positions.push(inner * x, low, inner * z, (outer + rib) * x, high, (outer + rib) * z)
     if (i < segments) triangles.push(2 * i, 2 * i + 3, 2 * i + 1, 2 * i, 2 * i + 2, 2 * i + 3)
   }
   const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3))
@@ -102,10 +107,11 @@ export function stadium() {
     s.mesh(i % 2 ? '#568891' : '#6e9ea3', ovalBand(a, b, y, y))
     s.mesh('#d2cfbf', ovalBand(b, b, y, y + .0085))
   }
-  const facade = s.mesh('#718087', ovalBand(.469, .495, .022, .107))
+  const facade = s.mesh('#526969', ovalBand(.469, .495, .022, .107, .003))
   facade.material.roughness = .8
   facade.material.side = DoubleSide
-  s.mesh('#e3e3d5', ovalBand(.335, .5, .121, .147))
+  s.mesh('#dfdfce', ovalBand(.335, .498, .121, .147, .002))
+  s.mesh('#839b98', ovalBand(.414, .424, .135, .137))
   s.mesh('#a7bdba', ovalBand(.335, .345, .121, .126))
   s.mesh('#64868a', ovalBand(.488, .497, .145, .147))
   for (let i = 0; i < 24; i++) {
