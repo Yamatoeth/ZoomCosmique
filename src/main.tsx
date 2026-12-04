@@ -9,6 +9,8 @@ import { openDesiView } from './core/desiView'
 import { frameScale, useScaleStore } from './state/useScaleStore'
 import { atlasEntry } from './data/atlas'
 import { findDesiObject, loadGalacticObjects } from './data/surveyObjects'
+import '@fontsource-variable/space-grotesk'
+import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 
 const query = new URLSearchParams(window.location.search)

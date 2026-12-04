@@ -10,6 +10,6 @@ export function GroundLabels({ element }: { element: RefObject<HTMLDivElement> }
       {o.name}<small>{o.visual === 'sagittarius-a' ? 'galactic center · 26,000 ly'
         : `${o.visual === 'planck' ? 'Theoretical scale · ' : o.measure?.prefix ?? ''}${formatLength(o.sizeMeters)}`}</small>
     </button>)}
-    <span className="ground-tag orbit-tag cosmic-tag" data-hydrogen-nucleus>Hydrogen nucleus<small>landmark</small></span>
+    <span className="ground-tag orbit-tag cosmic-tag free-tag" data-hydrogen-nucleus>Hydrogen nucleus<small>landmark</small></span>
   </div>
 }

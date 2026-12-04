@@ -14,7 +14,6 @@ const landmarks = ['univers', 'groupelocal', 'voielactee', 'proxima-distance', '
   shortName: namedStops[id],
   minor: minorStops.has(id),
 }))
-const majorIndex = (i: number) => landmarks.slice(0, i).filter(landmark => !landmark.minor).length
 const bands = [...worlds].reverse().map((world, i) =>
   `${world.color} ${scalePercent(worlds[worlds.length - i]?.from ?? MAX_L)}% ${scalePercent(world.from)}%`
 )
@@ -68,7 +67,6 @@ export function ScaleSlider() {
         className={`landmark${landmark.shortName ? ' landmark-key' : ''}${landmark.minor ? ' landmark-minor' : ''}${shown === i ? ' shown' : ''}`}
         style={{
           '--landmark-y': `${scalePercent(landmark.scale)}%`,
-          '--landmark-compact-y': `calc(${Math.floor(majorIndex(i) / 2) * 44}px + (100% - 176px) * ${scalePercent(landmark.scale) / 100})`,
         } as CSSProperties}
         onClick={() => { jumpTo(landmark.scale); setShown(i) }}>
         <span aria-hidden="true" className="landmark-dot" />
