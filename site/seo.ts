@@ -2,6 +2,7 @@ import type { Plugin } from 'vite'
 import { guides, homeDescription, homeTitle, name, origin, shareImage, type Guide } from './guides.ts'
 import { absolute, breadcrumbSchema, escape, metadata, page, siteId, website, type Crumb } from './html.ts'
 import { objectDocuments, objectPaths } from './objects.ts'
+import { headersFile } from './securityHeaders.ts'
 
 const appId = absolute('/#explorer')
 const home = absolute('/')
@@ -111,6 +112,7 @@ export function staticSite(): Plugin {
     },
     generateBundle() {
       for (const { file, content } of documents.values()) this.emitFile({ type: 'asset', fileName: file, source: content })
+      this.emitFile({ type: 'asset', fileName: '_headers', source: headersFile })
     },
   }
 }

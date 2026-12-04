@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "dev", "url": "http://127.0.0.1:5187" }
+    { "name": "dev", "url": "http://127.0.0.1:5187" },
+    { "name": "preview", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--host", "127.0.0.1", "--port", "4174", "--strictPort"], "port": 4174 }
   ]
 }
