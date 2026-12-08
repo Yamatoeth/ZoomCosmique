@@ -14,7 +14,7 @@
 }
 .field-guide *, .site-startup * { box-sizing: border-box; }
 .field-guide body { margin: 0; }
-body:has(.site-startup) { margin: 0; background: #091514; }
+body:has(.site-startup) { margin: 0; background: #07090d; }
 .field-guide a, .site-startup a { color: var(--accent); text-underline-offset: .22em; }
 .field-guide a:focus-visible, .site-startup a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 .field-guide h1, .field-guide h2, .site-startup h1 { margin: 0; font-family: var(--serif); font-weight: 500; line-height: 1.05; }
@@ -76,3 +76,6 @@ body:has(.site-startup) { margin: 0; background: #091514; }
 }
 .object-note { color: var(--soft); font-size: .9rem; }
 .guide-section:has(> table) { overflow-x: auto; }
+/* Indexable intro for crawlers and screen readers; hidden on screen so it never flashes before the explorer mounts.
+   A <noscript> style in the page shows it again when JavaScript is off. */
+.site-startup { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

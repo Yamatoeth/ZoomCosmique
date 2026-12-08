@@ -63,7 +63,7 @@ function startup() {
     <h1>Tiny to Cosmic</h1>
     <p>${homeDescription}</p>
     <nav aria-label="Field guide"><ul>${related(['/guide/', '/guide/scale-of-the-universe/', '/guide/desi-galaxy-map/'])}<li><a href="/objects/"><strong>Objects in the atlas</strong><span>Key figures and sources for every planet, moon, star, nebula and galaxy in the explorer.</span></a></li></ul></nav>
-    <noscript><p>JavaScript and WebGL are needed for the 3D explorer. The Field Guide can be read in any browser.</p></noscript>
+    <noscript><style>.site-startup { position: static; width: min(91%, 50rem); height: auto; padding-block: clamp(1.8rem, 9vw, 5rem); margin: 0 auto; overflow: visible; clip: auto; white-space: normal; } body:has(.site-startup) { background: #091514; }</style><p>JavaScript and WebGL are needed for the 3D explorer. The Field Guide can be read in any browser.</p></noscript>
   </main>`
 }
 
