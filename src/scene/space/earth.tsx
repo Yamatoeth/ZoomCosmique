@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useRef } from 'react'
 import { extend, useFrame, type MaterialNode } from '@react-three/fiber'
 import { shaderMaterial } from '@react-three/drei'
 import { AdditiveBlending, BackSide, Mesh } from 'three'
@@ -24,7 +24,7 @@ declare global {
   }
 }
 
-export function Earth({ comparisonOpacity }: { comparisonOpacity: RefObject<number> }) {
+export function Earth() {
   const body = useRef<Mesh>(null)
   const clouds = useRef<Mesh>(null)
   const air = useRef<Mesh>(null)
@@ -41,7 +41,7 @@ export function Earth({ comparisonOpacity }: { comparisonOpacity: RefObject<numb
       blendTexture(cloudMaterial.current, 'uMap', 'terre-nuages', false)
     }
     const blend = groundToEarth(L)
-    const opacity = blend * smoothstep((Math.log10(2 * EARTH_RADIUS) + 3 - L) / .5) * (comparisonOpacity?.current ?? 1)
+    const opacity = blend * smoothstep((Math.log10(2 * EARTH_RADIUS) + 3 - L) / .5)
     body.current.visible = opacity > 0
     if (!body.current.visible) return
     const unit = 10 ** L

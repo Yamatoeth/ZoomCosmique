@@ -31,7 +31,6 @@ export function Intro() {
     <p>Start beside a hiker, then zoom out to the planets, the stars and the farthest galaxies.
       <span className="desktop"> Scroll to zoom and drag to rotate.</span><span className="touch"> Pinch to zoom and drag to rotate.</span></p>
     <div className="intro-actions">
-      <button type="button" className="mode primary" onClick={() => useScaleStore.getState().setTouring(true)}>Take the guided tour</button>
       <button type="button" className="mode" onClick={() => jump('voielactee')}>Fly to the Milky Way</button>
     </div>
     <div className="intro-links">

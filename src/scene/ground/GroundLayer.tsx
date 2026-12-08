@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type MutableRefObject, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { hudBlocks } from '../../core/hudBlocks'
 import { Camera, Matrix4, Quaternion, Vector3, type Object3D } from 'three'
@@ -12,16 +12,6 @@ import { blackHoleFade } from '../space/blackHole'
 import { terrestrialBodies, terrestrialComparison } from '../space/layout'
 
 interface Rect { left: number; right: number; top: number; bottom: number }
-const flatKinds = new Set<string>(['hurricane'])
-
-/** Intersection of two screen boxes (the first one padded) over the smaller area. */
-function overlapFraction(a: Rect, b: Rect, pad: number) {
-  const x = Math.min(a.right + pad, b.right) - Math.max(a.left - pad, b.left)
-  const y = Math.min(a.bottom + pad, b.bottom) - Math.max(a.top - pad, b.top)
-  if (x <= 0 || y <= 0) return 0
-  const area = Math.min((a.right - a.left) * (a.bottom - a.top), (b.right - b.left) * (b.bottom - b.top))
-  return Math.min(1, x * y / Math.max(1, area))
-}
 
 const intersects = (a: Rect, b: Rect, gap = 0) =>
   a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap
@@ -42,13 +32,6 @@ class ProjectedSubject {
   labelOpacity = 0
   behindEarth = false
   offset = 0
-  /** Time-smoothed factor that clears the way for higher-priority landmarks. */
-  clear = 1
-  hidden = false
-  /** Final opacity this frame, used to rank occluders. */
-  shown = 0
-  /** Part of the box lies behind the camera: the landmark straddles the lens. */
-  clipped = false
   constructor(readonly subject: GroundSubject) {}
 
   project(camera: Camera, width: number, height: number, point: Vector3) {
@@ -78,11 +61,10 @@ class ProjectedSubject {
     }
     rect.left = rect.top = Infinity
     rect.right = rect.bottom = -Infinity
-    this.clipped = false
     for (let i = 0; i < 8; i++) {
       point.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)
       point.applyMatrix4(this.matrix).applyMatrix4(camera.matrixWorldInverse)
-      if (point.z >= -.001) { this.clipped = true; continue }
+      if (point.z >= -.001) continue
       point.applyMatrix4(camera.projectionMatrix)
       const x = (.5 + point.x * .5) * width, y = (.5 - point.y * .5) * height
       rect.left = Math.min(rect.left, x); rect.right = Math.max(rect.right, x)
@@ -110,8 +92,8 @@ function placeLabel(entry: ProjectedSubject, occupied: Rect[], width: number, he
   return false
 }
 
-export function GroundLayer({ subjects, labels, earthOpacity }: {
-  subjects: GroundSubject[]; labels: RefObject<HTMLDivElement>; earthOpacity: MutableRefObject<number>
+export function GroundLayer({ subjects, labels }: {
+  subjects: GroundSubject[]; labels: RefObject<HTMLDivElement>
 }) {
   const entries = useMemo(() => subjects.map(subject => new ProjectedSubject(subject)), [subjects])
   const order = useMemo(() => [...entries], [entries])
@@ -161,7 +143,13 @@ export function GroundLayer({ subjects, labels, earthOpacity }: {
       if (s.data.visual === 'helium') entry.opacity *= smoothstep((L + 10.5) / .24) * (1 - smoothstep((L + 10.18) / .21))
       if (s.data.visual === 'sagittarius-a') entry.opacity = blackHoleFade(L)
       if (s.data.layer === 'ground') entry.opacity *= 1 - dinosaurs * smoothstep((entry.offset - .46) / .34)
-      if (model) model.visible = entry.opacity > 0
+      if (model) {
+        model.visible = entry.opacity > .001
+        if (model.visible) {
+          const time = reducedMotion && s.data.measure ? 0 : clock.elapsedTime
+          setModelOpacity(s, entry.opacity, time, entry.offset, dpr)
+        }
+      }
       if (entry.opacity === 0) continue
       entry.position.set(s.x - focusWorld[0], s.y + s.sag * globe - focusWorld[1], s.z - focusWorld[2]).divideScalar(unit)
       entry.scale.setScalar(s.data.sizeMeters / unit)
@@ -189,66 +177,10 @@ export function GroundLayer({ subjects, labels, earthOpacity }: {
     }
     order.sort((a, b) => Math.abs(a.offset) - Math.abs(b.offset))
     const current = order[0]!
-    earthOpacity.current = 1
     occupied.length = 0
     const blocks = hudBlocks(clock.elapsedTime)
     occupied.push(...blocks)
-    const follow = -Math.expm1(-5 * dt)
-    const pad = Math.min(size.width, size.height) * .03
-    for (let i = 0; i < order.length; i++) {
-      const entry = order[i]!
-      const earth = entry.subject.data.visual === 'terre'
-      const electronCloud = entry.subject.data.visual === 'atom'
-      let conflict = 0
-      // Earth carries the ground and the maps: it never fades. Everything else does.
-      // In space, bodies never vanish because of an overlap: like Earth, they only
-      // follow the scale window. Only landmarks on the ground and in the
-      // microscopic world give way to one another.
-      const spaceBody = entry.subject.data.layer === 'space'
-      if (!electronCloud && !spaceBody && entry.opacity > 0 && entry.subject.model && Number.isFinite(entry.rect.left)) {
-        // Every landmark closer to the current scale has priority. Hide what would
-        // cover it, or what sits right behind it at a similar size. A much larger
-        // body behind it stays as a backdrop (Earth behind the Moon). Maps lying on
-        // the ground only give way when they would cover something.
-        const flat = flatKinds.has(entry.subject.data.visual)
-        for (let j = 0; j < order.length; j++) {
-          const other = order[j]!
-          const otherEarth = other.subject.data.visual === 'terre'
-          // Earth clears its own line of sight only while it is the subject.
-          if (j === i || (j > i && !otherEarth) || (otherEarth && Math.abs(other.offset) > .3)) continue
-          if (other.subject.data.visual === 'atom' || other.shown < .2 || !Number.isFinite(other.rect.left)) continue
-          if (terrestrial > .98 && terrestrialBodies.has(entry.subject.data.visual) && terrestrialBodies.has(other.subject.data.visual)) continue
-          if (entry.subject.data.visual === 'phone' && (other.subject.data.visual === 'hand' || other.subject.data.visual === 'human')) continue
-          const overlap = overlapFraction(entry.rect, other.rect, pad)
-          if (overlap === 0) continue
-          const inFront = smoothstep((other.distance - entry.distance) / .1)
-          const similar = flat || otherEarth ? 0 : 1 - smoothstep((Math.abs(entry.subject.logSize - other.subject.logSize) - .3) / .3)
-          conflict = Math.max(conflict, Math.min(1, other.shown * 1.25) * Math.max(inFront, similar) * smoothstep((overlap - .02) / .16))
-        }
-        // A landmark right in front of the lens, much closer than the subject and
-        // covering a large part of the screen, would only show as a blurred wall.
-        if (entry !== current) {
-          const w = Math.min(entry.rect.right, size.width) - Math.max(entry.rect.left, 0)
-          const h = Math.min(entry.rect.bottom, size.height) - Math.max(entry.rect.top, 0)
-          const cover = w > 0 && h > 0 ? w * h / (size.width * size.height) : 0
-          const closer = current.distance > 0 ? smoothstep((.6 - entry.distance / current.distance) / .25) : 0
-          conflict = Math.max(conflict, closer * smoothstep((cover - .22) / .25), entry.clipped && !flat ? 1 : 0)
-        }
-      }
-      // A landmark is either shown or hidden, never left half-transparent (a
-      // ghost). The gap between the two thresholds stops it from flickering.
-      if (entry.hidden ? conflict < .25 : conflict > .45) entry.hidden = !entry.hidden
-      // Ease every change in time so nothing pops in or out between two frames.
-      entry.clear += ((entry.hidden ? 0 : 1) - entry.clear) * follow
-      const alpha = entry.opacity * entry.clear
-      entry.shown = alpha
-      if (earth) earthOpacity.current = entry.clear
-      if (entry.subject.model) {
-        entry.subject.model.visible = alpha > .001
-        const time = reducedMotion && entry.subject.data.measure ? 0 : clock.elapsedTime
-        if (alpha > .001) setModelOpacity(entry.subject, alpha, time, entry.offset, dpr)
-      }
-
+    for (const entry of order) {
       const el = entry.label
       if (!el) continue
       const solarCompanion = entry.subject.data.visual === 'soleil' ? .5 * blackHoleFade(L) : 0
@@ -256,8 +188,8 @@ export function GroundLayer({ subjects, labels, earthOpacity }: {
       const planck = entry.subject.data.visual === 'planck'
       const labelLimit = entry.subject.data.visual === 'string' ? .68 : .5
       const zoomOutLimit = entry.subject.data.visual === 'hurricane' ? .5 : 1
-      let fade = planck ? smoothstep((alpha - .15) / .45)
-        : alpha * smoothstep((entry.offset + zoomOutLimit + solarCompanion + .25 * planetComparison) / .12)
+      let fade = planck ? smoothstep((entry.opacity - .15) / .45)
+        : entry.opacity * smoothstep((entry.offset + zoomOutLimit + solarCompanion + .25 * planetComparison) / .12)
           * smoothstep((labelLimit - entry.offset + .55 * planetComparison) / .10)
       if (fade > 0 && entry.distance > 0 && (!entry.behindEarth || entry === current) && placeLabel(entry, occupied, size.width, size.height)) {
         const r = entry.labelRect
@@ -272,9 +204,9 @@ export function GroundLayer({ subjects, labels, earthOpacity }: {
     }
     if (L < COSMIC_CARD_FROM && zoomCardFollowing(state)) {
       const visible = (entry: ProjectedSubject) => {
-        const { rect, subject, offset, shown, distance, behindEarth } = entry
+        const { rect, subject, offset, opacity, distance, behindEarth } = entry
         return subject.data.layer !== 'cosmic' && Math.abs(offset) < 1
-          && shown > .2 && distance > 0 && !behindEarth && Number.isFinite(rect.left)
+          && opacity > .2 && distance > 0 && !behindEarth && Number.isFinite(rect.left)
           && rect.right > 0 && rect.left < size.width && rect.bottom > 0 && rect.top < size.height
       }
       // The labels already give priority to objects whose size is closest to the view.

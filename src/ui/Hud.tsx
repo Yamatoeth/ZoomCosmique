@@ -124,7 +124,6 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
   const comparingSizes = useScaleStore(s => !s.visit && blackHoleFade(s.L) > 0)
   const worldName = comparingSizes ? sizeComparison : world.name
   const touring = useScaleStore(s => s.touring)
-  const setTouring = useScaleStore(s => s.setTouring)
   const narration = useNarration(!calibration)
   useGuidedTour(!calibration, narration.controls)
 
@@ -137,12 +136,6 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
         </span></div>}
       </div>
       <nav aria-label="Controls">
-        {!calibration && <button type="button" className="mode tour-button" aria-pressed={touring}
-          aria-label={touring ? 'End tour' : 'Guided tour'} onClick={() => setTouring(!touring)}>
-          <span aria-hidden="true">{touring ? '■' : '▶'}</span>
-          <span className="tour-label">{touring ? 'End tour' : 'Guided tour'}</span>
-          <span className="tour-label-short" aria-hidden="true">{touring ? 'End' : 'Tour'}</span>
-        </button>}
         {!calibration && <Catalogue />}
         {!calibration && <Layers />}
         {!calibration && <SoundToggle narration={narration} />}

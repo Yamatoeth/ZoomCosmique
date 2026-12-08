@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type PropsWithChildren, type RefObject } from 'react'
+import { Component, useEffect, useLayoutEffect, useMemo, useState, type PropsWithChildren, type RefObject } from 'react'
 import { PerformanceMonitor, Preload } from '@react-three/drei'
 import { useReducedMotion } from '../core/useReducedMotion'
 import { Effects } from './Effects'
@@ -32,7 +32,6 @@ type Labels = { labels: RefObject<HTMLDivElement>; orbitLabels: RefObject<HTMLDi
 function Exploration({ labels, orbitLabels, cosmicLabels }: Labels) {
   const subjects = useMemo(buildSubjects, [])
   const reducedMotion = useReducedMotion()
-  const earthOpacity = useRef(1)
   const scene = useThree(s => s.scene)
   useLayoutEffect(() => {
     if (!import.meta.env.DEV) return
@@ -42,12 +41,12 @@ function Exploration({ labels, orbitLabels, cosmicLabels }: Labels) {
   useEffect(() => () => disposeSubjects(subjects), [subjects])
   return <>
     <ScaleControls subjects={subjects} />
-    <Landscape comparisonOpacity={earthOpacity} />
+    <Landscape />
     <Stars />
     <hemisphereLight args={['#e5f2ff', '#ac9e77', 1.5]} />
     <directionalLight position={[-3, 5, 3]} color="#fff0d8" intensity={2.35} />
     <Human />
-    <GroundLayer subjects={subjects} labels={labels} earthOpacity={earthOpacity} />
+    <GroundLayer subjects={subjects} labels={labels} />
     <SolarClock />
     <OrbitalLayer labels={orbitLabels} />
     <SmallBodyModels />

@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useRef } from 'react'
 import { extend, useFrame, type MaterialNode } from '@react-three/fiber'
 import { shaderMaterial } from '@react-three/drei'
 import { BackSide, Mesh } from 'three'
@@ -56,7 +56,7 @@ declare global {
   }
 }
 
-export function Landscape({ comparisonOpacity }: { comparisonOpacity: RefObject<number> }) {
+export function Landscape() {
   const reducedMotion = useReducedMotion()
   const ground = useRef<Mesh>(null)
   const sky = useRef<Mesh>(null)
@@ -93,7 +93,7 @@ export function Landscape({ comparisonOpacity }: { comparisonOpacity: RefObject<
       <sphereGeometry args={[1, 40, 24]} />
       <skySurface ref={skyMat} side={BackSide} depthWrite={false} />
     </mesh>
-    <Earth comparisonOpacity={comparisonOpacity} />
+    <Earth />
     <mesh name="Ground" ref={ground} rotation-x={-Math.PI / 2} renderOrder={2}>
       <circleGeometry args={[1, 128]} />
       <groundSurface ref={groundMat} transparent depthWrite={false} />
