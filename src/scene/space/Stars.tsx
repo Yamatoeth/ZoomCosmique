@@ -10,9 +10,6 @@ import { smoothstep } from '../../core/scaleMath'
 import { useScaleStore } from '../../state/useScaleStore'
 import { noise, outputColor, worldVertex } from '../terrainShaders'
 import { lazyCatalogue, loadCatalogue } from '../cosmic/catalogues'
-import { sagittarius } from '../../data/blackHoles'
-import { blackHoleFade } from './blackHole'
-import { spacePosition } from './layout'
 
 const count = 20_000
 const galacticNormal = [0.400, 0.892, 0.210] as const
@@ -46,7 +43,7 @@ const Galaxy = shaderMaterial({ uFade: 0 }, worldVertex, /* glsl */ `
   }
 `)
 
-const StarPoints = shaderMaterial({ uFade: 0, uDpr: 1, uLens: new Vector3() }, /* glsl */ `
+const StarPoints = shaderMaterial({ uFade: 0, uDpr: 1 }, /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
   attribute vec3 aDirection;
@@ -55,18 +52,10 @@ const StarPoints = shaderMaterial({ uFade: 0, uDpr: 1, uLens: new Vector3() }, /
   varying vec3 vTint;
   varying float vBrightness;
   uniform float uDpr;
-  uniform vec3 uLens;
   void main() {
     vTint=aTint;
     vBrightness=.43+.45*aSize;
     vec4 view = modelViewMatrix * vec4(position + aDirection*850., 1.);
-    if (uLens.z > 0. && view.z < 0.) {
-      // Positive image of a point lens in angular coordinates on the sky.
-      vec2 delta = view.xy / -view.z - uLens.xy;
-      float beta = length(delta), thetaE = uLens.z;
-      float shift = .5 * (sqrt(beta*beta + 4.*thetaE*thetaE) - beta);
-      view.xy += delta / max(beta, .00001) * shift * -view.z;
-    }
     gl_Position = projectionMatrix * view;
     gl_PointSize=clamp(aSize*uDpr,1.,10.);
     #include <logdepthbuf_vertex>
@@ -163,7 +152,6 @@ function observedSky(rows: Float32Array) {
 
 export function Stars() {
   const sky = useMemo(makeSky, [])
-  const lens = useMemo(() => new Vector3(), [])
   useEffect(() => () => {
     sky.shell.geometry.dispose()
     sky.points.geometry.dispose()
@@ -173,7 +161,7 @@ export function Stars() {
     sky.observed?.material.dispose()
   }, [sky])
   useFrame(({ camera, gl, clock }) => {
-    const { L, focusWorld } = useScaleStore.getState()
+    const { L } = useScaleStore.getState()
     if (!sky.observed && L >= 3.7 && L < 19.9) {
       const rows = loadSky()
       if (rows) {
@@ -192,25 +180,12 @@ export function Stars() {
     sky.haze.uniforms.uFade!.value = fade
     const fraction = sky.observed ? smoothstep((clock.elapsedTime - sky.since) / .75) : 0
     const dpr = gl.getPixelRatio()
-    const lensFade = blackHoleFade(L)
-    lens.set(0, 0, 0)
-    if (lensFade > 0) {
-      const unit = 10 ** L, anchor = spacePosition('sagittarius-a')
-      lens.set(anchor.x - focusWorld[0], anchor.y - focusWorld[1], anchor.z - focusWorld[2])
-        .divideScalar(unit).applyMatrix4(camera.matrixWorldInverse)
-      if (lens.z < -.01) {
-        const depth = -lens.z
-        lens.set(lens.x / depth, lens.y / depth, .57 * sagittarius.sizeMeters / unit / depth * lensFade)
-      } else lens.set(0, 0, 0)
-    }
     sky.points.visible = fraction < 1
     sky.points.material.uniforms.uFade!.value = fade * (1 - fraction)
     sky.points.material.uniforms.uDpr!.value = dpr
-    sky.points.material.uniforms.uLens!.value.copy(lens)
     if (sky.observed) {
       sky.observed.material.uniforms.uFade!.value = fade * fraction
       sky.observed.material.uniforms.uDpr!.value = dpr
-      sky.observed.material.uniforms.uLens!.value.copy(lens)
     }
   })
   return <primitive object={sky.group} />

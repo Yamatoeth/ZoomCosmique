@@ -203,7 +203,7 @@ export class AmbientAudio {
       if (this.mode !== 'mute') this.master.gain.setTargetAtTime(MASTER, this.context.currentTime, .8)
     } catch {
       if (this.mode === mode) this.mode = 'mute'
-      throw new Error('Le son est indisponible sur cet appareil.')
+      throw new Error('Sound is unavailable on this device.')
     }
   }
 

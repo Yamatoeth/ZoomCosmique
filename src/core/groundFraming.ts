@@ -3,8 +3,6 @@ import type { GroundSubject } from '../scene/ground/catalogue'
 import { smoothstep, type WorldPoint } from './scaleMath'
 import { groundToEarth } from './focus'
 import { cosmicAim, interstellarFramingRadius } from '../scene/cosmic/anchors'
-import { sagittarius } from '../data/blackHoles'
-import { blackHoleFade } from '../scene/space/blackHole'
 import { terrestrialBodies, terrestrialCenter, terrestrialComparison } from '../scene/space/layout'
 
 /** Width, in decades, of the band of sizes that shares the frame. */
@@ -105,12 +103,6 @@ export class GroundFrame {
     // only shows up at the scale of the distance, not at the scale of its size.
     if (s.data.layer === 'cosmic' || s.data.visual === 'betelgeuse') return -Infinity
     const d = (s.logSize - L) / SIGMA
-    const hole = blackHoleFade(L)
-    if (s.data.visual === 'sagittarius-a') return hole > 0 ? -.5 * d * d + Math.log(hole) : -Infinity
-    if (s.data.visual === 'soleil' && hole > 0) {
-      const comparison = (Math.log10(sagittarius.sizeMeters) - L) / SIGMA
-      return Math.log(Math.exp(-.5 * d * d) + .19 * hole * Math.exp(-.5 * comparison * comparison))
-    }
     let factor = 1
     // Subjects that only appear at some scale (Betelgeuse) must not pull the frame before.
     if (s.appearL !== undefined) factor *= smoothstep((L - s.appearL) / .25)

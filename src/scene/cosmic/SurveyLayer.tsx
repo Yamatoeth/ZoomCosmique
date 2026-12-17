@@ -16,6 +16,13 @@ const styles = {
   'desi-quasar': { color: '#e0a3ff', size: 2.8, alpha: .57, unit: MLY },
 } satisfies Record<SurveyFamily, { color: string; size: number; alpha: number; unit: number }>
 
+/**
+ * Most distant exoplanet hosts come from Kepler's single fixed field (Cygnus–Lyra), which draws a long,
+ * thin cone out of the Sun. Beyond this range the map only shows that survey footprint, not the galaxy,
+ * so those systems stay in the catalogue and search but are left off the point cloud.
+ */
+const EXOPLANET_MAP_RANGE_LY = 1000
+
 type PointSeries = {
   family: SurveyFamily
   group: Group
@@ -135,8 +142,9 @@ export function SurveyLayer() {
           const cloud = new PointCloud()
           const ids: string[] = []
           const style = styles[family]
-          for (const { id, positionLy, family: kind } of entries) {
+          for (const { id, positionLy, distanceLy, family: kind } of entries) {
             if (kind !== family || !positionLy) continue
+            if (kind === 'exoplanet' && distanceLy! > EXOPLANET_MAP_RANGE_LY) continue
             const [x, y, z] = positionLy
             const scale = style.unit === LY ? 1 : 1000
             cloud.add(x / scale, y / scale, z / scale, style.color, style.size, style.alpha)

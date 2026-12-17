@@ -14,8 +14,9 @@ function rateLabel(rate: number) {
 /** Planets, small bodies and Voyager 1 move with this date. Shown where their motion can be seen. */
 export function TimeControls() {
   const shown = useScaleStore(s => {
-    const visiting = s.visit ? visitTarget(s.visit.id)?.solarSystem : false
-    return Boolean(visiting) || (s.L > 10.3 && s.L < 15.2)
+    // A visit outside the solar system (Sagittarius A* sits at these scales) hides the date.
+    if (s.visit) return Boolean(visitTarget(s.visit.id)?.solarSystem)
+    return s.L > 10.3 && s.L < 15.2
   })
   // Day resolution keeps re-renders rare in real time.
   const day = useTimeStore(s => Math.floor(s.jd + .5))

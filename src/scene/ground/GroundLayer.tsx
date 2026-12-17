@@ -3,12 +3,10 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { hudBlocks } from '../../core/hudBlocks'
 import { Camera, Matrix4, Quaternion, Vector3, type Object3D } from 'three'
 import { EARTH_RADIUS, groundToEarth } from '../../core/focus'
-import { dinosaurComparison } from '../../core/groundFraming'
 import { clamp, COSMIC_CARD_FROM, smoothstep, visibility } from '../../core/scaleMath'
 import { useScaleStore, zoomCardFollowing } from '../../state/useScaleStore'
 import { setModelOpacity, type GroundSubject } from './catalogue'
 import { useReducedMotion } from '../../core/useReducedMotion'
-import { blackHoleFade } from '../space/blackHole'
 import { terrestrialBodies, terrestrialComparison } from '../space/layout'
 
 interface Rect { left: number; right: number; top: number; bottom: number }
@@ -128,7 +126,6 @@ export function GroundLayer({ subjects, labels }: {
     const unit = 10 ** L, globe = groundToEarth(L)
     const dpr = gl.getPixelRatio()
     const terrestrial = terrestrialComparison(L)
-    const dinosaurs = dinosaurComparison(L)
     toCenter.set(-focusWorld[0], -EARTH_RADIUS - focusWorld[1], -focusWorld[2]).divideScalar(unit).sub(camera.position)
     for (const entry of entries) {
       const s = entry.subject, model = s.model
@@ -141,8 +138,6 @@ export function GroundLayer({ subjects, labels }: {
         entry.opacity = smoothstep((L + 13.1) / .75) * smoothstep((entry.offset + 3) / .5) * (1 - .82 * middle)
       }
       if (s.data.visual === 'helium') entry.opacity *= smoothstep((L + 10.5) / .24) * (1 - smoothstep((L + 10.18) / .21))
-      if (s.data.visual === 'sagittarius-a') entry.opacity = blackHoleFade(L)
-      if (s.data.layer === 'ground') entry.opacity *= 1 - dinosaurs * smoothstep((entry.offset - .46) / .34)
       if (model) {
         model.visible = entry.opacity > .001
         if (model.visible) {
@@ -183,13 +178,12 @@ export function GroundLayer({ subjects, labels }: {
     for (const entry of order) {
       const el = entry.label
       if (!el) continue
-      const solarCompanion = entry.subject.data.visual === 'soleil' ? .5 * blackHoleFade(L) : 0
       const planetComparison = terrestrialBodies.has(entry.subject.data.visual) ? terrestrial : 0
       const planck = entry.subject.data.visual === 'planck'
       const labelLimit = entry.subject.data.visual === 'string' ? .68 : .5
       const zoomOutLimit = entry.subject.data.visual === 'hurricane' ? .5 : 1
       let fade = planck ? smoothstep((entry.opacity - .15) / .45)
-        : entry.opacity * smoothstep((entry.offset + zoomOutLimit + solarCompanion + .25 * planetComparison) / .12)
+        : entry.opacity * smoothstep((entry.offset + zoomOutLimit + .25 * planetComparison) / .12)
           * smoothstep((labelLimit - entry.offset + .55 * planetComparison) / .10)
       if (fade > 0 && entry.distance > 0 && (!entry.behindEarth || entry === current) && placeLabel(entry, occupied, size.width, size.height)) {
         const r = entry.labelRect

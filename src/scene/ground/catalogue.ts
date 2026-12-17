@@ -5,7 +5,6 @@ import { spacePosition } from '../space/layout'
 import { createPlanet } from '../space/planets'
 import { blendTexture, texturedPlanets } from '../space/planetTextures'
 import { createStar } from '../space/starsources'
-import { blackHoleRadius, createBlackHole } from '../space/blackHole'
 import { diplodocus, giraffe, sequoia, trex, whale } from './wildlife'
 import { plane, station, eiffel, burj } from './structures'
 import { everest, hurricane } from './geography'
@@ -176,11 +175,10 @@ export function buildSubjects(): GroundSubject[] {
         sag: 0, tilt: new Quaternion(), bounds, radius: .5, model: null, materials: [] })
       continue
     }
-    if (data.layer !== 'space') continue
+    // Sagittarius A* is shown at its real place, the galactic centre, by the cosmic layer.
+    if (data.layer !== 'space' || data.visual === 'sagittarius-a') continue
     const star = data.visual === 'soleil' || data.visual === 'betelgeuse'
-    const hole = data.visual === 'sagittarius-a'
-    const model = data.visual === 'terre' ? null : hole ? createBlackHole()
-      : star ? createStar(data.visual === 'betelgeuse') : createPlanet(data.visual)
+    const model = data.visual === 'terre' ? null : star ? createStar(data.visual === 'betelgeuse') : createPlanet(data.visual)
     const position = spacePosition(data.visual)
     const sunlight = spacePosition('soleil').clone().sub(position).normalize()
     const materials = new Set<Material>()
@@ -194,7 +192,7 @@ export function buildSubjects(): GroundSubject[] {
         if (material instanceof ShaderMaterial && material.uniforms.uSunDirection) material.uniforms.uSunDirection.value.copy(sunlight)
       }
     })
-    const radius = hole ? blackHoleRadius : data.visual === 'saturne' ? .5 * 280e6 / data.sizeMeters : star ? .81 : data.visual === 'terre' ? .5095 : .5
+    const radius = data.visual === 'saturne' ? .5 * 280e6 / data.sizeMeters : star ? .81 : data.visual === 'terre' ? .5095 : .5
     const bounds = new Box3(new Vector3(-radius, -radius, -radius), new Vector3(radius, radius, radius))
     subjects.push({ data, logSize: Math.log10(data.sizeMeters), x: position.x, y: position.y, z: position.z,
       sag: 0, tilt: new Quaternion(), bounds, radius, model, materials: [...materials],

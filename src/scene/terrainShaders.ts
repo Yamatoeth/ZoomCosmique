@@ -78,7 +78,10 @@ export const worldVertex = /* glsl */ `
   void main() {
     vLocal=position;
     vScene=(modelMatrix*vec4(position,1.)).xyz;
-    gl_Position=projectionMatrix*viewMatrix*vec4(vScene,1.);
+    // Project with modelViewMatrix, which three.js multiplies in double precision on the CPU.
+    // Going through vScene in float32 breaks far from the origin (a visit puts the camera
+    // ~2e5 units out): whole triangles of the camera-centred sky then flicker in and out.
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     #include <logdepthbuf_vertex>
   }
 `

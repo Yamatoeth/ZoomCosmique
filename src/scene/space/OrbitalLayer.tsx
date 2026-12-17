@@ -14,9 +14,38 @@ import { useScaleStore } from '../../state/useScaleStore'
 import { simulatedJd } from '../../state/useTimeStore'
 import { outputColor } from '../terrainShaders'
 import { spacePosition } from './layout'
+import { objects, type SpaceKind } from '../../data/objects'
 
-/** The orbital view begins once the Sagittarius A* comparison has faded out. */
+/** The orbital view begins once the Sun has shrunk well inside the view. */
 export const orbitalFade = (L: number) => smoothstep((L - SOLAR_ORBITS_FROM) / .4)
+
+/**
+ * Each planet leaves the size comparison, next to the Sun, and glides to its real place
+ * as the view widens: small planets first, the giants once their globe has shrunk to a
+ * point. The flight depends on the scale only, so zooming back in reverses it.
+ */
+const departures = orbits.map(orbit => {
+  const sun = spacePosition('soleil')
+  const at = spacePosition(orbit.id as SpaceKind).clone().sub(sun).divideScalar(AU)
+  const size = objects.find(o => o.id === orbit.id)!.sizeMeters
+  return {
+    angle: Math.atan2(at.z, at.x),
+    radius: Math.hypot(at.x, at.z),
+    height: at.y,
+    // The point takes over from the globe as it fades out of the comparison.
+    shown: Math.log10(size) + 2.5,
+    // Leave once the comparison globe is a few pixels wide…
+    from: Math.max(SOLAR_ORBITS_FROM, Math.log10(size) + 2.9),
+    // …and land when the orbit fills about a quarter of the view.
+    to: Math.log10(orbit.a * AU) + .55,
+  }
+})
+/** Share of the flight to the real orbit covered at scale L (0: comparison place, 1: orbit). */
+export const planetArrival = (i: number, L: number) => {
+  const d = departures[i]!
+  return smoothstep((L - d.from) / (d.to - d.from))
+}
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 const BELT_COUNT = 5000
 const SUN_INDEX = orbits.length
@@ -198,8 +227,12 @@ export function OrbitalLayer({ labels }: { labels: RefObject<HTMLDivElement> }) 
     for (const p of [sky.bodies, sky.belt]) { p.geometry.dispose(); (p.material as InstanceType<typeof Glow>).dispose() }
   }, [sky])
 
-  useFrame(({ camera, size, gl, clock }) => {
+  // Planets keep their real places while a visit flies the camera to one of them.
+  const anchored = useRef(0)
+
+  useFrame(({ camera, size, gl, clock }, dt) => {
     const { L, focusWorld, hiddenFamilies, showPlanetOrbits, showSmallBodyOrbits, visit, visitWeight } = useScaleStore.getState()
+    anchored.current += ((visit ? 1 : 0) - anchored.current) * -Math.expm1(-4 * dt)
     const fade = orbitalFade(L)
     // Stay active during the visit of a small body so that its label is placed.
     const visitingSmall = Boolean(visit && visitWeight > 0 && smallBodies.some(b => b.id === visit.id))
@@ -241,17 +274,27 @@ export function OrbitalLayer({ labels }: { labels: RefObject<HTMLDivElement> }) 
       const radius = orbit.a * AU / unit
       // Orbits shrinking below a few pixels collapse into the Sun's glare.
       const visible = smoothstep((radius - .012) / .03)
+      const arrival = Math.max(planetArrival(i, L), anchored.current)
       const line = sky.lines[i]!
       line.loop.visible = showPlanetOrbits
-      line.material.opacity = line.base * fade * visible
-      const { x, y, z } = orbitPosition(planetElements(orbit.id, jd), smallPosition)
+      // The orbit is drawn as its planet reaches it.
+      line.material.opacity = line.base * fade * visible * smoothstep((arrival - .5) / .45)
+      const real = orbitPosition(planetElements(orbit.id, jd), smallPosition)
+      // From the comparison place to the orbit: the angle turns, the distance grows in logs.
+      const d = departures[i]!
+      const ring = Math.hypot(real.x, real.z)
+      const angle = d.angle + wrapAngle(Math.atan2(real.z, real.x) - d.angle) * arrival
+      const reach = Math.exp(Math.log(d.radius) + (Math.log(ring) - Math.log(d.radius)) * arrival)
+      const x = reach * Math.cos(angle), z = reach * Math.sin(angle)
+      const y = d.height + (real.y - d.height) * arrival
       positions.setXYZ(i, x, y, z)
-      alphas.setX(i, visible)
+      const shownRadius = Math.hypot(x, y, z) * AU / unit
+      alphas.setX(i, smoothstep((shownRadius - .012) / .03) * Math.max(smoothstep((L - d.shown) / .5), anchored.current))
 
       const tag = tags.current[i]
       if (!tag) continue
       // Label orbits that fit on screen; far larger ones only cross the horizon.
-      let alpha = fade * smoothstep((radius - .07) / .06) * (1 - smoothstep((radius - 2.5) / 1.5))
+      let alpha = fade * smoothstep((shownRadius - .07) / .06) * (1 - smoothstep((radius - 2.5) / 1.5))
       if (alpha > 0) {
         point.set(x, y, z).applyMatrix4(sky.group.matrixWorld).project(camera)
         const left = (point.x * .5 + .5) * size.width + 9

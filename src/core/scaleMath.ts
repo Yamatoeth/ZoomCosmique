@@ -1,8 +1,8 @@
 export const MIN_L = -36
 export const MAX_L = 27.5
 export const COSMIC_CARD_FROM = 12.95
-// End the Sagittarius A* size comparison before showing the real planetary orbits.
-export const SOLAR_ORBITS_FROM = 10.8
+// Once the Sun no longer fills the view, the planets leave for their real orbits.
+export const SOLAR_ORBITS_FROM = 10.2
 export const FOV = 50
 export const CAMERA_DISTANCE = 0.5 / Math.tan((FOV * Math.PI) / 360)
 export type WorldPoint = readonly [number, number, number]
@@ -109,9 +109,13 @@ export function smoothstep(t: number) {
   return x * x * (3 - 2 * x)
 }
 
+/**
+ * Objects never fade with the scale: they stay fully opaque. They are only culled
+ * once they are far below a pixel, or so large that the camera sits inside them.
+ */
 export function visibility(logSize: number, L: number) {
   const offset = logSize - L
-  return smoothstep((offset + 3) / 0.5) * smoothstep((2 - offset) / 0.5)
+  return offset >= -4 && offset <= 2.5 ? 1 : 0
 }
 
 // Subtract in JS double precision before sending coordinates to WebGL.

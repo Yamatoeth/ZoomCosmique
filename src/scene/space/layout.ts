@@ -3,7 +3,6 @@ import { EARTH_RADIUS } from '../../core/focus'
 import { smoothstep } from '../../core/scaleMath'
 import { objects, type SpaceKind } from '../../data/objects'
 import { betelgeuse, skyPosition } from '../../data/cosmos'
-import { sagittarius } from '../../data/blackHoles'
 
 // Comparison positions in metres; orbital distances belong to the orbital layer.
 const bodies = objects.filter(o => o.layer === 'space')
@@ -19,7 +18,6 @@ for (const [index, body] of bodies.entries()) {
 // Betelgeuse at its real place in Orion, some 550 light-years away. Its size is
 // compared with the solar system by a ghost outline around the Sun instead.
 positions.set('betelgeuse', positions.get('soleil')!.clone().add(skyPosition(betelgeuse)))
-positions.set('sagittarius-a', positions.get('soleil')!.clone().add(new Vector3(sagittarius.sizeMeters * 1.84, 0, 0)))
 // Halley's nucleus (11 km) arrives right after Everest (8,8 km): the spiral put it
 // in front of the mountain. Float it high in the sky, beyond the summit.
 {

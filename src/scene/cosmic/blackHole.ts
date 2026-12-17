@@ -1,14 +1,23 @@
 import { shaderMaterial } from '@react-three/drei'
-import { DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SphereGeometry } from 'three'
-import { SOLAR_ORBITS_FROM, smoothstep, visibility } from '../../core/scaleMath'
-import { sagittarius } from '../../data/blackHoles'
-import { noise, outputColor } from '../terrainShaders'
+import { DoubleSide, Mesh, PlaneGeometry, RingGeometry, SphereGeometry } from 'three'
+import { noise, outputColor, worldVertex } from '../terrainShaders'
 
-export const blackHoleRadius = 1.48 // units of the horizon diameter, including the glow
-export const blackHoleFade = (L: number) => visibility(Math.log10(sagittarius.sizeMeters), L)
-  * smoothstep((L - 9.55) / .25) * smoothstep((SOLAR_ORBITS_FROM - L) / .25)
+/**
+ * Sagittarius A* as an illustration in the spirit of the EHT image: a black horizon, a hot
+ * accretion disk brighter on the side moving towards us, and a thin photon ring.
+ * Built in units of the horizon diameter. Every material fades with `uFade`; the disk turns with `uTime`.
+ */
+const Horizon = shaderMaterial({ uFade: 1 }, worldVertex, /* glsl */ `
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  uniform float uFade;
+  void main() {
+    #include <logdepthbuf_fragment>
+    gl_FragColor = vec4(0., 0., 0., uFade);
+  }
+`)
 
-const Disk = shaderMaterial({ uOpacity: 1, uTime: 0 }, /* glsl */ `
+const Disk = shaderMaterial({ uFade: 1, uTime: 0 }, /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
   varying vec2 vDisk;
@@ -26,7 +35,7 @@ const Disk = shaderMaterial({ uOpacity: 1, uTime: 0 }, /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   varying vec2 vDisk;
   varying vec3 vTangent, vSight;
-  uniform float uOpacity, uTime;
+  uniform float uFade, uTime;
   ${noise}
   void main() {
     #include <logdepthbuf_fragment>
@@ -40,12 +49,12 @@ const Disk = shaderMaterial({ uOpacity: 1, uTime: 0 }, /* glsl */ `
     float edge = smoothstep(.60, .72, r) * (1. - smoothstep(1.03, 1.45, r));
     vec3 color = mix(vec3(.40,.042,.025), vec3(1.,.70,.38), clamp(heat*.94 + .30*toward,0.,1.));
     gl_FragColor = vec4(color * (.53+heat) * doppler * (1.+.7*filaments),
-      edge * uOpacity * (.20 + .48*filaments + .4*turbulence));
+      edge * uFade * (.20 + .48*filaments + .4*turbulence));
     ${outputColor}
   }
 `)
 
-const PhotonRing = shaderMaterial({ uOpacity: 1 }, /* glsl */ `
+const PhotonRing = shaderMaterial({ uFade: 1 }, /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
   varying vec2 vRing;
@@ -59,7 +68,7 @@ const PhotonRing = shaderMaterial({ uOpacity: 1 }, /* glsl */ `
 `, /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_fragment>
-  uniform float uOpacity;
+  uniform float uFade;
   varying vec2 vRing;
   void main() {
     #include <logdepthbuf_fragment>
@@ -72,19 +81,21 @@ const PhotonRing = shaderMaterial({ uOpacity: 1 }, /* glsl */ `
     float coverage = photon + .34 * glow + .42 * arc;
     if (coverage < .007) discard;
     gl_FragColor = vec4(mix(vec3(1.40,.24,.060), vec3(2.5,1.66,.86), bright) * (.67 + .64*photon),
-      min(1., coverage) * uOpacity);
+      min(1., coverage) * uFade);
     ${outputColor}
   }
 `)
 
+/** Outer edge of the disk, in units of the horizon diameter: used to frame a visit. */
+export const BLACK_HOLE_EXTENT = 2.9
+
 export function createBlackHole() {
-  const group = new Group()
-  const horizon = new Mesh(new SphereGeometry(.5, 64, 40), new MeshBasicMaterial({ color: '#000000' }))
-  const disk = new Mesh(new RingGeometry(.60, 1.45, 160), new Disk({ side: DoubleSide, depthWrite: false }))
+  const horizon = new Mesh(new SphereGeometry(.5, 64, 40), new Horizon({ transparent: true }))
+  horizon.renderOrder = 3
+  const disk = new Mesh(new RingGeometry(.60, 1.45, 160), new Disk({ side: DoubleSide, transparent: true, depthWrite: false }))
   disk.rotation.set(-1.10, -.28, -.30)
   disk.renderOrder = 4
-  const ring = new Mesh(new PlaneGeometry(1.55, 1.55), new PhotonRing({ depthWrite: false }))
+  const ring = new Mesh(new PlaneGeometry(1.55, 1.55), new PhotonRing({ transparent: true, depthWrite: false }))
   ring.renderOrder = 5
-  group.add(horizon, disk, ring)
-  return group
+  return [horizon, disk, ring]
 }

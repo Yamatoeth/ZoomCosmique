@@ -5,7 +5,7 @@ import { clamp, FREE_ZOOM, MAX_L, MIN_L, smoothstep, springScale, zoomPath, type
 import { cameraAim } from '../core/cameraAim'
 import { visitTarget } from '../core/visitTargets'
 import { objects } from '../data/objects'
-import { m87 } from '../data/blackHoles'
+import { m87, sagittarius } from '../data/blackHoles'
 
 /**
  * Flight to a visited object along one continuous zoom-and-pan curve. `origin` is the world
@@ -69,6 +69,7 @@ interface ScaleState {
 /** Scale at which an object is framed on its own. */
 export const frameScale = (id: string) => {
   if (id === m87.id) return m87.scale
+  if (id === sagittarius.id) return sagittarius.scale
   const object = objects.find(o => o.id === id)
   return object ? clamp(Math.log10(object.sizeMeters) + .08, MIN_L, MAX_L) : null
 }

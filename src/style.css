@@ -299,7 +299,9 @@ sup { font: 400 .44em/1 var(--mono); vertical-align: top; display: inline-block;
 button.ground-tag { min-height: var(--target); min-width: var(--target); align-items: center; text-align: left; pointer-events: auto; cursor: pointer; }
 /* Object labels can sit on a bright daytime sky, so they keep a faint backing. */
 .ground-tag:not(.orbit-tag) { background: #0b0e1473; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-button.ground-tag:hover, button.ground-tag:focus-visible { background: #0b0e14a6; }
+button.ground-tag:not(.orbit-tag):hover, button.ground-tag:not(.orbit-tag):focus-visible { background: #0b0e14a6; }
+/* Space labels stay bare text on hover; keyboard focus still gets a visible underline. */
+button.orbit-tag:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 3px; }
 /* Space labels hang off their object by a short slanted leader from the point to the name. */
 .orbit-tag {
   --tag-color: #ffffff8c; position: absolute; padding: 0 6px 3px 4px; gap: 6px; font-size: 11px;

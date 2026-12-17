@@ -5,7 +5,9 @@ import { deepSky } from '../data/deepSky'
 import { AU } from '../data/orbits'
 import { smallBodies } from '../data/smallBodies'
 import { surveyObject } from '../data/surveyObjects'
-import { BETELGEUSE, SUN } from '../scene/cosmic/anchors'
+import { BETELGEUSE, GALACTIC_CENTER, SUN } from '../scene/cosmic/anchors'
+import { BLACK_HOLE_EXTENT } from '../scene/cosmic/blackHole'
+import { sagittarius } from '../data/blackHoles'
 import { loadStarPositions } from '../scene/cosmic/catalogues'
 import { smallBodyOrbits } from '../scene/space/smallBodyData'
 import { simulatedJd } from '../state/useTimeStore'
@@ -112,6 +114,13 @@ for (const star of nearbyStars) {
 
 add({ id: 'betelgeuse', name: 'Betelgeuse', sizeMeters: 1.06e12, scale: Math.log10(1.06e12) + .1, solarSystem: false,
   position: out => out.copy(BETELGEUSE) })
+
+// Sagittarius A* at the galactic centre, framed at its real size with its accretion disk.
+{
+  const span = sagittarius.sizeMeters * BLACK_HOLE_EXTENT
+  add({ id: sagittarius.id, name: sagittarius.name, sizeMeters: span, scale: Math.log10(span) + .15, solarSystem: false,
+    position: out => out.copy(GALACTIC_CENTER) })
+}
 
 export function visitTarget(id: string): VisitTarget | null {
   const target = targets.get(id)

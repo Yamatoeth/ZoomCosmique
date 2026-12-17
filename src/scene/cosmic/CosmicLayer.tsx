@@ -22,6 +22,7 @@ import { lazyCatalogue, loadCatalogue, loadStarPositions } from './catalogues'
 import { cosmicWeb, discGlow, irregular, microwaveSphere, PointCloud, random, spheroid, spiralDisc, tiltTo, gaussian } from './builders'
 import { heliosphere, loadEphemerides, localCloud, sednaOrbit, VOYAGER_ESCAPE_JD, voyagerMarker, voyagerOffset } from './interstellar'
 import { cosmicFeatureModel } from './featureModels'
+import { createBlackHole } from './blackHole'
 
 /** Fade in over [a, b], out over [c, d]. */
 const band = (L: number, a: number, b: number, c = Infinity, d = Infinity) =>
@@ -129,7 +130,7 @@ function build() {
     return { ...layer(probe.name, PROBES[probe.id]!, AU, L => (satelliteData() && simulatedJd() >= probe.escapeJd ? 1 : 0)
       * band(L, 12.8, 13.15, 14.15, 14.55), [marker.build(probe.name)]), visitId: probe.id }
   })
-  const sedna = layer('Orbite de Sedna', SUN, AU, L => ephemeridesBlend() * band(L, 13.43, 13.9, 14.61, 15.12), [])
+  const sedna = layer('Sedna orbit', SUN, AU, L => ephemeridesBlend() * band(L, 13.43, 13.9, 14.61, 15.12), [])
 
   // The Milky Way around its centre (kly). The Sun sits 26 kly towards −X,
   // just outside the Orion spur.
@@ -244,6 +245,8 @@ function build() {
     layer('Milky Way', GALACTIC_CENTER, KLY, L => band(L, 18.3, 19.3, 24.4, 25.3),
       [milky.build('Milky Way'), milkyGlow], 'voielactee'),
     blackHoleMarker('Sagittarius A* · Galactic Center', GALACTIC_CENTER, sagittarius.marker.from, sagittarius.marker.to),
+    // The black hole itself, at its real size: far too small for the galaxy map, it is revealed by a visit.
+    { ...layer('Sagittarius A*', GALACTIC_CENTER, sagittarius.sizeMeters, () => 0, createBlackHole()), visitId: sagittarius.id },
     layer('Local Group', SUN, KLY, L => band(L, 21.4, 22.4, 25, 26),
       [group.build('Local Group'), ...(andromedaGlow ? [andromedaGlow] : [])], 'groupelocal'),
     layer('Nearby galaxy markers', SUN, KLY, L => band(L, 23, 23.5, 25.05, 25.45), [galaxyMarkers.build('Nearby galaxy markers')]),
@@ -346,6 +349,7 @@ export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
       for (const m of l.materials) {
         if (m instanceof LineBasicMaterial) { m.opacity = .85 * fade; continue }
         m.uniforms.uFade!.value = fade
+        if (m.uniforms.uTime) m.uniforms.uTime.value = clock.elapsedTime
         if (m.uniforms.uDpr) m.uniforms.uDpr.value = dpr
       }
       if (cat?.points && cat.since !== undefined) {
@@ -365,7 +369,8 @@ export function CosmicLayer({ labels }: { labels: RefObject<HTMLDivElement> }) {
       const tag = tags.current[i]
       if (!tag) continue
       const ramp = Math.min(.5, (label.to - label.from) / 3)
-      const visited = label.card && visit?.id === label.card ? visitWeight : 0
+      // The galactic-centre label marks the map; at the black hole's own scale it would sit on the horizon.
+      const visited = label.card && visit?.id === label.card && label.id !== 'centre' ? visitWeight : 0
       const filtered = label.family !== undefined && hiddenFamilies.includes(label.family)
       let alpha = filtered ? 0 : Math.max(visited,
         band(L, label.from, label.from + ramp, label.to - ramp, label.to) * (label.ephemeris ? ephemeridesBlend() : 1)

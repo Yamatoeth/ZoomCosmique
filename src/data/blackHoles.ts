@@ -6,6 +6,8 @@ const schwarzschildDiameter = (solarMasses: number) => 4 * gravitationalSolarMas
 export const sagittarius = {
   id: 'sagittarius-a', name: 'Sagittarius A*', sizeMeters: schwarzschildDiameter(4.1e6),
   marker: { from: 20, to: 22.35 },
+  /** Scale at which its card frames it: the galactic centre, where it really is. */
+  scale: 21,
   fact: "At the center of the Milky Way, about 26,000 light-years away, this black hole has a mass of about 4.1 million Suns. Using r = 2GM/c² for a non-rotating black hole gives a horizon diameter of about 24 million km. The shadow observed by the EHT is larger than the horizon.",
   source: { title: 'Event Horizon Telescope, 2022', url: 'https://doi.org/10.3847/2041-8213/ac6674' },
 }

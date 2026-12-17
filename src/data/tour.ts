@@ -8,8 +8,8 @@ type Stop = string | readonly [id: string, scale: number, narration: string, spe
 // It then flies home quickly and descends to the Planck length.
 const outward = [
   'humain', 'trex', 'diplodocus', 'baleine', 'boeing', 'iss', 'stade', 'eiffel', 'everest', 'ouragan', 'terre', 'mars', 'jupiter', 'soleil',
-  // Betelgeuse is shown at its real place, with the 550 light-years between it and the Sun.
-  'sagittarius-a', 'heliosphere', 'proxima-distance', 'voisinage', ['betelgeuse', 18.8, 'betelgeuse'], 'voielactee', ['sagittarius-a', 21, 'sagittarius-centre'],
+  // Betelgeuse and Sagittarius A* are shown at their real places, far from the Sun.
+  'heliosphere', 'proxima-distance', 'voisinage', ['betelgeuse', 18.8, 'betelgeuse'], 'voielactee', 'sagittarius-a',
   'groupelocal', [m87.id, m87.scale, 'm87-vierge'], 'laniakea', 'univers',
 ] as const satisfies readonly Stop[]
 

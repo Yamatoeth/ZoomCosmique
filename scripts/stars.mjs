@@ -6,9 +6,9 @@ import { writeCatalogue, writeCatalogueFile } from './catalogue-output.mjs'
 const hyg = 'https://raw.githubusercontent.com/astronexus/HYG-Database/3bf37f4b2d5460e1278286320d1d62fab9b493c1/hyg/CURRENT/hygdata_v41.csv'
 const parsecToLightYears = 3.261563777
 const names = {
-  70890: ['proxima', 'Proxima du Centaure'], 71683: ['alphacen', 'Alpha du Centaure'],
-  32349: ['sirius', 'Sirius'], 37279: ['procyon', 'Procyon'], 91262: ['vega', 'Véga'],
-  69673: ['arcturus', 'Arcturus'], 97649: ['altair', 'Altaïr'], 37826: ['pollux', 'Pollux'],
+  70890: ['proxima', 'Proxima Centauri'], 71683: ['alphacen', 'Alpha Centauri'],
+  32349: ['sirius', 'Sirius'], 37279: ['procyon', 'Procyon'], 91262: ['vega', 'Vega'],
+  69673: ['arcturus', 'Arcturus'], 97649: ['altair', 'Altair'], 37826: ['pollux', 'Pollux'],
 }
 
 export function fields(line) {

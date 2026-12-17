@@ -4,7 +4,6 @@ import { DEEP_MICRO_FROM, worldIndex, worlds } from '../core/worlds'
 import { objects } from '../data/objects'
 import { tourChapterAt, tourChapters, tourStops } from '../data/tour'
 import { useScaleStore } from '../state/useScaleStore'
-import { blackHoleFade } from '../scene/space/blackHole'
 import { ScaleSlider } from './ScaleSlider'
 import { SoundToggle } from './SoundToggle'
 import { Credits } from './Credits'
@@ -40,7 +39,6 @@ const references = comparisons.map(([id, singular, plural]) => ({
 }))
 const protonSize = objects.find(object => object.id === 'proton')!.sizeMeters
 const prettyRatio = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 })
-const sizeComparison = 'Size comparison'
 
 function ScaleReadout({ calibration }: { calibration: boolean }) {
   const exponent = useScaleStore(s => Math.round(s.L * 100) / 100)
@@ -136,7 +134,7 @@ function TourControls() {
   const stopName = objects.find(o => o.id === tourStops[index]!.id)!.name
   return <section className="tour-controls" aria-label="Tour controls" data-hud-block>
     <div className="chapters" style={{ gridTemplateColumns: `repeat(${tourChapters.length}, minmax(0, 1fr))` }} role="progressbar" aria-label="Tour progress" aria-valuemin={1}
-      aria-valuemax={tourStops.length} aria-valuenow={index + 1} aria-valuetext={`${tourStops[index]!.narration === 'sagittarius-a' ? sizeComparison : current.name}, stop ${index + 1} of ${tourStops.length}`}>
+      aria-valuemax={tourStops.length} aria-valuenow={index + 1} aria-valuetext={`${current.name}, stop ${index + 1} of ${tourStops.length}`}>
       {tourChapters.map(chapter => {
         const fill = Math.max(0, Math.min(1, (index + 1 - chapter.start) / chapter.count))
         return <span key={chapter.start} className={chapter === current ? 'chapter current' : 'chapter'} style={{ color: chapter.color }}>
@@ -163,8 +161,7 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
     const index = target ? (target.solarSystem ? 3 : worldIndex(Math.max(target.scale + 2, 14))) : worldIndex(s.L)
     return worlds[index]!
   })
-  const comparingSizes = useScaleStore(s => !s.visit && blackHoleFade(s.L) > 0)
-  const worldName = comparingSizes ? sizeComparison : world.name
+  const worldName = world.name
   const touring = useScaleStore(s => s.touring)
   const narration = useNarration(!calibration)
   useGuidedTour(!calibration, narration.controls)

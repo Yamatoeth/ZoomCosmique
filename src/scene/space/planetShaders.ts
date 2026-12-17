@@ -11,7 +11,8 @@ export const planetVertex = /* glsl */ `
     vWorld=(modelMatrix*vec4(position,1.)).xyz;
     vNormal=normalize(mat3(modelMatrix)*normal);
     vLocalSun=normalize(uSunDirection*mat3(modelMatrix));
-    gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
+    // modelViewMatrix keeps double precision far from the origin (see worldVertex).
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     #include <logdepthbuf_vertex>
   }
 `
