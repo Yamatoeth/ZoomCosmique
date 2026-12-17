@@ -16,6 +16,9 @@ const RAD = Math.PI / 180
 const probeAim = new Vector3()
 type Finger = { x: number; y: number }
 
+/** Furthest tilt around the planet comparison: past the pole the image would flip over. */
+const TILT_LIMIT = 85 * RAD
+
 function span(pointers: Map<number, Finger>) {
   const [a, b] = pointers.values()
   return a && b ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : 1
@@ -23,7 +26,9 @@ function span(pointers: Map<number, Finger>) {
 
 export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
   const canvas = useThree((s) => s.gl.domElement)
-  const orbit = useRef({ az: 0, el: 3 * RAD, vx: 0, vy: 0, down: false })
+  // `tilt`: the visitor's own tilt around the planet comparison, added on top of the
+  // overhead view that scale imposes there.
+  const orbit = useRef({ az: 0, el: 3 * RAD, tilt: 0, vx: 0, vy: 0, down: false })
   const framing = useRef(new GroundFrame())
   // Time of the last user input; after a few idle seconds the view drifts slowly.
   const lastInput = useRef(performance.now())
@@ -70,7 +75,9 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
         const factor = 3 / Math.max(320, canvas.clientHeight)
         const dt = clamp((e.timeStamp - lastMove) / 1000, 1 / 120, 0.1)
         state.az -= dx * factor
-        state.el = clamp(state.el + dy * factor, -10 * RAD, 80 * RAD)
+        // Around the planet comparison the vertical drag tilts the view freely.
+        if (terrestrialComparison(useScaleStore.getState().L) > .5) state.tilt = clamp(state.tilt + dy * factor, -2 * TILT_LIMIT, 2 * TILT_LIMIT)
+        else state.el = clamp(state.el + dy * factor, -10 * RAD, 80 * RAD)
         state.vx = clamp(-dx * factor / dt, -4, 4)
         state.vy = clamp(dy * factor / dt, -4, 4)
       }
@@ -119,7 +126,8 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
       if (!reducedMotion) o.az += dt * .03 * smoothstep((idle - 5) / 3)
       const decay = Math.exp(-7 * dt)
       o.az += o.vx * (1 - decay) / 7
-      o.el = clamp(o.el + o.vy * (1 - decay) / 7, -10 * RAD, 80 * RAD)
+      if (terrestrialComparison(useScaleStore.getState().L) > .5) o.tilt = clamp(o.tilt + o.vy * (1 - decay) / 7, -2 * TILT_LIMIT, 2 * TILT_LIMIT)
+      else o.el = clamp(o.el + o.vy * (1 - decay) / 7, -10 * RAD, 80 * RAD)
       o.vx *= decay
       o.vy *= decay
     }
@@ -156,11 +164,19 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
       // Additive, so dragging still changes the elevation.
       elevation += 48 * RAD * smoothstep((L - 9.5) / 1.3) * (1 - Math.max(0, elevation) / (85 * RAD))
       // Keep the comparison arc open during a full turn around its horizontal plane.
-      elevation = Math.max(elevation, 55 * RAD * terrestrialComparison(L))
+      const comparison = terrestrialComparison(L)
+      elevation = Math.max(elevation, 55 * RAD * comparison)
       const imposed = elevation - o.el, eased = tilt.current
       if (!eased.ready || reducedMotion) Object.assign(eased, { value: imposed, velocity: 0, ready: true })
       else Object.assign(eased, smoothDamp(eased.value, imposed, eased.velocity, .32, 150 * RAD, dt))
       elevation = o.el + eased.value
+      // The visitor's tilt, direct like the drag: down into the plane of the planets, the
+      // giants of the comparison show up behind them. Forgotten once the comparison is left.
+      if (comparison === 0) o.tilt = 0
+      else {
+        o.tilt = clamp(o.tilt, -TILT_LIMIT - elevation, TILT_LIMIT - elevation)
+        elevation = clamp(elevation + o.tilt * comparison, -TILT_LIMIT, TILT_LIMIT)
+      }
       // Shift the optical frame while the metric anchor travels inside Earth.
       // The orbit retains its 50° field and fixed radius about this frame.
       lift = Math.max(0, groundY - .30 - .42 * smoothstep((L - 6.25) / .75))
