@@ -16,12 +16,12 @@ const outward = [
 const inward = [
   // Orders of magnitude per second: the flight home crosses 27 of them in a few seconds.
   ['humain', frameScale('humain')!, 'humain-retour', 4.5],
-  'telephone', 'fourmi', 'tardigrade', 'globule', 'virus', 'adn', 'atome', 'rayon-x', 'uranium', 'proton',
+  'fourmi', 'tardigrade', 'globule', 'virus', 'adn', 'atome', 'rayon-x', 'uranium', 'proton',
   'quark', 'electron', 'neutrino', 'unification', 'corde', 'planck',
 ] as const satisfies readonly Stop[]
 
 // Nearby models share a frame. These offsets favor the landmark at each stop.
-const offsets: Record<string, number> = { telephone: -.07, diplodocus: -.12, everest: -.15, mars: .52 }
+const offsets: Record<string, number> = { diplodocus: -.12, everest: -.15, mars: .52 }
 
 export const tourStops = [...outward, ...inward].map(stop => {
   const [id, scale, narration, speed] = typeof stop === 'string'

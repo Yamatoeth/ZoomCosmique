@@ -17,7 +17,6 @@ export const tourNarration = {
   globule: "This flexible disk carries oxygen and can change shape to squeeze through narrower capillaries.",
   tardigrade: "A tardigrade measures a fraction of a millimeter. Some tardigrades survive extreme conditions by drying out almost completely.",
   fourmi: "At just a few millimeters long, this ant can carry several times its own weight.",
-  telephone: "The hiker’s 15-centimeter phone is the first step down.",
   humain: "We start beside a hiker 1.70 meters tall. Every scale on this tour is measured against them. Let’s head out into space.",
   'humain-retour': "We are back beside the hiker. The observable universe is about 5 × 10²⁶ times their height. Now let’s go the other way, into the very small.",
   trex: "This tyrannosaur matches the size of SUE, whose skeleton is about 12 meters long.",

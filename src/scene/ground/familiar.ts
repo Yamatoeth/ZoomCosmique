@@ -1,42 +1,5 @@
 import { BufferGeometry, CylinderGeometry, DoubleSide, TorusGeometry, Float32BufferAttribute } from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { HIKER_YAW } from '../../data/hikerPose'
 import { Sculpt } from './sculpt'
-
-export function phone() {
-  const s = new Sculpt()
-  s.mesh('#283538', new RoundedBoxGeometry(.51, 1, .070, 4, .034)).material.roughness = .36
-  s.mesh('#708383', new RoundedBoxGeometry(.487, .978, .017, 4, .008), [0, 0, .037]).material.roughness = .30
-  const display = s.mesh('#163d46', new RoundedBoxGeometry(.454, .924, .010, 4, .005), [0, 0, .049])
-  display.material.roughness = .24
-  display.material.emissive.set('#2b9d9a')
-  display.material.emissiveIntensity = .46
-  const wallpaper = s.box('#354d77', [0, .255, .055], [.423, .335, .002])
-  wallpaper.material.emissive.set('#586eb1')
-  wallpaper.material.emissiveIntensity = .24
-  s.box('#a2ddd4', [-.074, .16, .058], [.21, .024, .002])
-  s.box('#65b4b0', [-.103, .104, .058], [.152, .014, .002])
-  s.box('#18242f', [0, .439, .059], [.125, .025, .004])
-  s.box('#b5d3cb', [0, -.433, .059], [.152, .014, .003])
-  const icons = ['#8bd5c0', '#e7ad72', '#7d9bd6', '#dd968d']
-  for (const [i, tint] of icons.entries()) {
-    const x = (i % 2 - .5) * .174, y = -.105 - Math.floor(i / 2) * .145
-    const icon = s.mesh(tint, new RoundedBoxGeometry(.088, .081, .008, 3, .004), [x, y, .057])
-    icon.material.emissive.set(tint)
-    icon.material.emissiveIntensity = .15
-  }
-  s.box('#53696e', [.258, .178, -.003], [.012, .137, .029])
-  s.mesh('#142027', new RoundedBoxGeometry(.158, .171, .035, 4, .015), [-.135, .365, -.042])
-  for (const y of [.329, .397]) {
-    s.mesh('#657476', new CylinderGeometry(.030, .031, .012, 28), [-.141, y, -.064], [Math.PI / 2, 0, 0])
-    s.mesh('#182735', new CylinderGeometry(.024, .024, .009, 28), [-.141, y, -.070], [Math.PI / 2, 0, 0]).material.roughness = .22
-    s.ellipsoid('#516e83', [-.145, y + .004, -.075], [.009, .008, .004]).material.roughness = .19
-  }
-  s.ellipsoid('#ddcbb0', [-.088, .363, -.061], [.010, .010, .003])
-  s.group.rotation.y = HIKER_YAW
-  s.group.userData.measure = 1
-  return s.group
-}
 
 function pitch() {
   const s = new Sculpt()

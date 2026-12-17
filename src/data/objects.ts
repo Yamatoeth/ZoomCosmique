@@ -1,13 +1,12 @@
 import { HELIOPAUSE, horizonsSource, LOCAL_CLOUD_RADIUS, PROXIMA_DISTANCE, SEDNA_APHELION, VOYAGER_REFERENCE_DISTANCE } from './interstellar'
-import { HAND_LENGTH, PHONE_LENGTH } from './hikerPose'
 import { m87, sagittarius } from './blackHoles'
 
 export type GroundKind = 'human' | 'giraffe' | 'whale' | 'plane' | 'sequoia' | 'station' | 'trex' | 'diplodocus'
-  | 'eiffel' | 'burj' | 'everest' | 'hurricane' | 'hand' | 'phone' | 'stadium'
+  | 'eiffel' | 'burj' | 'everest' | 'hurricane' | 'stadium'
 export type SpaceKind = 'halley' | 'lune' | 'mercure' | 'mars' | 'venus' | 'terre'
   | 'neptune' | 'uranus' | 'saturne' | 'jupiter' | 'soleil' | 'betelgeuse' | 'sagittarius-a'
 export type MicroKind = 'quark' | 'proton' | 'nucleus' | 'atom' | 'dna' | 'virus' | 'bacterium' | 'redcell'
-  | 'hair' | 'sand' | 'ant' | 'coin' | 'helium' | 'xray' | 'gamma' | 'uranium' | 'tardigrade'
+  | 'hair' | 'sand' | 'ant' | 'helium' | 'xray' | 'gamma' | 'uranium' | 'tardigrade'
   | 'electron' | 'neutrino' | 'unification' | 'string' | 'planck'
 export type CosmicKind = 'oort' | 'neighbours' | 'milkyway' | 'localgroup' | 'laniakea' | 'universe' | 'm87'
   | 'heliosphere' | 'voyager' | 'sedna' | 'proxima-distance' | 'local-cloud'
@@ -75,9 +74,6 @@ export const objects: readonly ScaleObject[] = [
   { id: 'tardigrade', name: 'Tardigrade', sizeMeters: 4e-4, layer: 'micro', visual: 'tardigrade', fact: "This tiny, eight-legged animal can survive the vacuum of space, extreme cold, and high doses of radiation when it dries out almost completely, a state called cryptobiosis. Some tardigrades survived exposure to the vacuum of space in 2007." },
   { id: 'sable', name: "Grain of sand", sizeMeters: 5e-4, layer: 'micro', visual: 'sand', fact: "A grain of sand measures between 0.06 and 2 mm. Most grains are made of quartz." },
   { id: 'fourmi', name: "Ant", sizeMeters: 4e-3, layer: 'micro', visual: 'ant', fact: "An ant can carry several times its own weight. At this scale, muscle strength is large relative to body mass." },
-  { id: 'piece', name: "One-euro coin", sizeMeters: 2.325e-2, layer: 'micro', visual: 'coin', fact: "A one-euro coin is 23.25 mm across. A two-euro coin is 25.75 mm across." },
-  { id: 'telephone', name: 'Smartphone', sizeMeters: PHONE_LENGTH, layer: 'ground', visual: 'phone', fact: "The hiker is holding a 15 cm phone. The measurement spans the full length of the body." },
-  { id: 'main', name: "Human hand", sizeMeters: HAND_LENGTH, layer: 'ground', visual: 'hand', fact: "The 19 cm runs from the wrist crease to the tip of the extended middle finger. The hiker’s hand is curled around the phone." },
   { id: 'humain', name: "Human", sizeMeters: 1.7, layer: 'ground', visual: 'human', fact: "A single step already covers a substantial fraction of this height." },
   { id: 'girafe', name: "Giraffe", sizeMeters: 5.5, layer: 'ground', visual: 'giraffe', fact: "A giraffe’s long neck has seven cervical vertebrae, just like ours." },
   { id: 'trex', name: 'Tyrannosaurus rex', sizeMeters: 12.3, layer: 'ground', visual: 'trex', fact: "The specimen known as SUE is about 12.3 m long. Sue Hendrickson discovered it in South Dakota in 1990.", source: { title: "SUE the T. rex, Field Museum", url: 'https://www.fieldmuseum.org/blog/how-well-do-you-know-sue' } },

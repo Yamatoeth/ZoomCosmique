@@ -3,7 +3,7 @@ import { CatmullRomCurve3, Group, MeshStandardMaterial, Vector2, Vector3 } from 
 import { HUMAN_HEIGHT } from '../core/focus'
 import { useScaledTransform } from '../core/useScaledTransform'
 import { smoothstep } from '../core/scaleMath'
-import { HAND_LENGTH, HAND_POSITION, HIKER_YAW } from '../data/hikerPose'
+import { HAND_LENGTH, HIKER_YAW } from '../data/hikerPose'
 import { surfaceDetail } from './surfaceDetail'
 
 type Point = [number, number, number]
@@ -47,9 +47,32 @@ function Cord({ path, radius, mat }: { path: CatmullRomCurve3; radius: number; m
   return <mesh material={mat} renderOrder={3}><tubeGeometry args={[path,18,radius,8,false]} /></mesh>
 }
 
+// Index to little finger, front to back. Lengths in hand lengths, from the knuckle.
+const fingers = [
+  { z: .15, length: .4, width: .047 }, { z: .05, length: .45, width: .049 },
+  { z: -.05, length: .42, width: .046 }, { z: -.145, length: .33, width: .041 },
+]
+
+// An open, relaxed right hand hanging along the forearm: palm toward the thigh, thumb forward.
+function Hand({ skin, cuff }: { skin: MeshStandardMaterial; cuff: MeshStandardMaterial }) {
+  return <>
+    <group position={[0,.354,-.015]} rotation-x={-.28}>
+      <Volume at={[0,-.05,0]} scale={[.130,.120,.115]} mat={skin} />
+      <Volume at={[-.005,-.25,.005]} scale={[.075,.15,.215]} mat={skin} />
+      {fingers.map(({ z, length, width }) => <group key={z} position={[-.01,-.37,z]} rotation-z={-.12}>
+        <Volume at={[0,-length * .5,0]} scale={[width * .9,length * .5,width]} mat={skin} />
+        <Volume at={[0,-.03,0]} scale={[width * 1.05,width * 1.1,width * 1.1]} mat={skin} />
+      </group>)}
+      <group position={[-.025,-.15,.17]} rotation={[-.55,0,-.12]}>
+        <Volume at={[0,-.13,0]} scale={[.058,.15,.058]} mat={skin} />
+      </group>
+    </group>
+    <Sleeve at={[0,.595,-.067]} length={.39} top={.227} bottom={.165} mat={cuff} lean={-.28} />
+  </>
+}
+
 export function Human() {
   const group = useRef<Group>(null)
-  const hand = useRef<Group>(null)
   const m = useMemo(() => {
     const material = (color: string) => new MeshStandardMaterial({color, roughness: .82, transparent: true})
     return {
@@ -64,17 +87,10 @@ export function Human() {
     }
   }, [])
   const materials = useMemo(() => Object.values(m), [m])
-  const handMaterials = useMemo(() => [
-    new MeshStandardMaterial({ color: palette.skin, roughness: .8, transparent: true }),
-    new MeshStandardMaterial({ color: palette.seam, roughness: .82, transparent: true }),
-  ] as const, [])
   useEffect(() => () => materials.forEach(material => material.dispose()), [materials])
-  useEffect(() => () => handMaterials.forEach(material => material.dispose()), [handMaterials])
-  // Leave the frame early on the way down: a giant translucent boot would hang over the coin.
-  useScaledTransform(group, materials, origin, HUMAN_HEIGHT, L => smoothstep((L + .82) / .52))
-  useScaledTransform(hand, handMaterials, HAND_POSITION, HAND_LENGTH, L => smoothstep((L + 1.25) / .48))
-  const [skin, cuff] = handMaterials
-  return <><group ref={group} name="Human">
+  // On the way down the hiker lingers until the ant fades in beside the boots, so the view is never empty.
+  useScaledTransform(group, materials, origin, HUMAN_HEIGHT, L => smoothstep((L + 1.25) / .5))
+  return <group ref={group} name="Human">
     <group scale={1 / HUMAN_HEIGHT} rotation-y={HIKER_YAW}>
       {[-1,1].map((sign, index) => {
         const z = sign*.045
@@ -90,7 +106,10 @@ export function Human() {
           <Sleeve at={[sign*.209,1.184,.018]} length={.22} top={.078} bottom={.060} mat={m.coat} bend={sign*.24} />
           <Volume at={[sign*.235,1.077,.025]} scale={[.063,.065,.063]} mat={m.coat} />
           <Sleeve at={[sign*.237,.987,.054]} length={.206} top={.059} bottom={.044} mat={m.coat} lean={-.28} />
-          {sign < 0 && <Volume at={[sign*.236,.845,.084]} scale={[.043,.073,.037]} mat={m.skin} />}
+          {/* The hands share the body's materials, so they fade out with it. The left one is mirrored. */}
+          <group position={[sign*.236,.845,.084]} scale={[sign*HAND_LENGTH,HAND_LENGTH,HAND_LENGTH]}>
+            <Hand skin={m.skin} cuff={m.seam} />
+          </group>
           <Cord path={straps[index]!} radius={.017} mat={m.strap} />
           <Volume at={[sign*.13,1.112,.079]} scale={[.023,.016,.012]} mat={m.brass} />
           <Cord path={pockets[index]!} radius={.005} mat={m.seam} />
@@ -118,14 +137,4 @@ export function Human() {
       <Sleeve at={[0,1.356,-.114]} length={.34} top={.051} bottom={.051} mat={m.brass} bend={Math.PI/2}/>
     </group>
   </group>
-  <group ref={hand} rotation-y={HIKER_YAW} name="Hiker’s hand">
-    <Volume at={[0,.082,.045]} scale={[.213,.344,.160]} mat={skin} tilt={-.07} />
-    <Volume at={[-.156,.038,.210]} scale={[.080,.196,.101]} mat={skin} tilt={-.53} />
-    {[.12, .004, -.112, -.219].map((y, i) => <group key={y}>
-      <Volume at={[.162,y,.127]} scale={[.119,.067,.133]} mat={skin} tilt={.33} />
-      <Volume at={[.218,y+.022,.233]} scale={[.088-i*.005,.061-i*.005,.077]} mat={skin} tilt={.29} />
-    </group>)}
-    <Volume at={[0,.354,-.015]} scale={[.165,.146,.122]} mat={skin} />
-    <Sleeve at={[0,.595,-.067]} length={.39} top={.227} bottom={.165} mat={cuff} lean={-.28} />
-  </group></>
 }

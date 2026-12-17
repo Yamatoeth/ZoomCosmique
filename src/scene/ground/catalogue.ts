@@ -1,7 +1,6 @@
 import { Box3, Group, InstancedMesh, Material, Mesh, Points, Quaternion, ShaderMaterial, Vector3, type BufferGeometry } from 'three'
 import { EARTH_RADIUS } from '../../core/focus'
 import { objects, type ScaleObject, type GroundKind, type MicroKind } from '../../data/objects'
-import { HAND_POSITION, PHONE_POSITION } from '../../data/hikerPose'
 import { spacePosition } from '../space/layout'
 import { createPlanet } from '../space/planets'
 import { blendTexture, texturedPlanets } from '../space/planetTextures'
@@ -12,9 +11,9 @@ import { plane, station, eiffel, burj } from './structures'
 import { everest, hurricane } from './geography'
 import { microFactories, microHorizontal } from '../micro/models'
 import { cosmicPosition } from '../cosmic/anchors'
-import { phone, stadium } from './familiar'
+import { stadium } from './familiar'
 
-const factories: Record<Exclude<GroundKind, 'human' | 'hand' | 'phone'>, () => Group> = {
+const factories: Record<Exclude<GroundKind, 'human'>, () => Group> = {
   giraffe, whale, sequoia, trex, diplodocus, plane, station, eiffel, burj, everest, hurricane, stadium,
 }
 const horizontal = new Set<GroundKind>(['whale', 'trex', 'diplodocus', 'plane', 'station', 'hurricane', 'stadium'])
@@ -111,8 +110,7 @@ function buildMicroSubjects(): GroundSubject[] {
     const { model, bounds, materials } = normalizeModel(microFactories[data.visual](), microHorizontal.has(data.visual), origin)
     if (!origin) {
       const angle = -(++spiralIndex) * 137.5 * Math.PI / 180 + .9
-      // Turn the coin slightly toward the gap between the hiker's soles.
-      return spiral(data, angle + (data.visual === 'coin' ? .45 : 0), bounds, model, materials, .62)
+      return spiral(data, angle, bounds, model, materials, .62)
     }
     if (data.visual === 'atom') {
       // The 1s distribution extends beyond the nominal Bohr diameter.
@@ -127,7 +125,8 @@ function buildMicroSubjects(): GroundSubject[] {
     if (data.visual === 'string') bounds.expandByScalar(.09)
     const billboard = data.visual === 'electron' || data.visual === 'neutrino' || data.visual === 'unification'
     const window = data.visual === 'atom' ? {}
-      : { appearL: logSize - (data.visual === 'string' ? .69 : .85), vanishL: logSize + .32 }
+      // The ant is the first small subject after the hiker: it fades in early to take over from them.
+      : { appearL: logSize - (data.visual === 'string' ? .69 : .85), vanishL: logSize + (data.visual === 'ant' ? .95 : .32) }
     return { data, logSize, model, materials, bounds, radius: bounds.getSize(new Vector3()).length() * .5,
       x: 0, y: 0, z: 0, sag: 0, tilt: new Quaternion(), billboard, ...window } as GroundSubject
   })
@@ -152,16 +151,6 @@ function buildGroundSubjects(): GroundSubject[] {
   let spiralIndex = 0
   return objects.filter(obj => obj.layer === 'ground').sort((a, b) => a.sizeMeters - b.sizeMeters).map(data => {
     if (data.layer !== 'ground') throw new Error('unreachable')
-    if (data.visual === 'hand' || data.visual === 'phone') {
-      const hand = data.visual === 'hand'
-      const { model, bounds, materials } = hand
-        ? { model: null, bounds: new Box3(new Vector3(-.31, -.31, -.15), new Vector3(.31, .5, .28)), materials: [] }
-        : normalizeModel(phone(), false, true)
-      const [x, y, z] = hand ? HAND_POSITION : PHONE_POSITION
-      return { data, logSize: Math.log10(data.sizeMeters), x, y, z, model, bounds, materials,
-        sag: 0, tilt: new Quaternion(), radius: bounds.getSize(new Vector3()).length() * .5,
-        appearL: -1.3, vanishL: .4 }
-    }
     const addedAngle = addedAngles[data.visual]
     const angle = (addedAngle === undefined ? spiralIndex++ * 137.5 : addedAngle) * Math.PI / 180
     if (data.visual === 'human') {

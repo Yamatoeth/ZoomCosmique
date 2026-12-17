@@ -3,12 +3,12 @@ import { objects, type ScaleObject } from './objects'
 import type { AtlasEntry } from './atlas'
 
 const measures: Readonly<Record<string, string>> = {
-  ant: 'Length', bacterium: 'Length', tardigrade: 'Length', hair: 'Thickness', sand: 'Size', coin: 'Diameter',
+  ant: 'Length', bacterium: 'Length', tardigrade: 'Length', hair: 'Thickness', sand: 'Size',
   human: 'Height', giraffe: 'Height', sequoia: 'Height', eiffel: 'Height', burj: 'Height', everest: 'Altitude',
   whale: 'Length', trex: 'Length', diplodocus: 'Length', plane: 'Length', station: 'Span', hurricane: 'Diameter',
   atom: 'Two Bohr radii', xray: 'Wavelength', gamma: 'Wavelength',
   voyager: 'Reference distance from the Sun', sedna: 'Aphelion distance', 'proxima-distance': 'Distance',
-  hand: 'Length', phone: 'Height', stadium: 'Major axis', city: 'Extent',
+  stadium: 'Major axis', city: 'Extent',
 }
 
 export function profileMeasure(object: ScaleObject) {

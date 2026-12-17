@@ -1,7 +1,7 @@
 import { shaderMaterial } from '@react-three/drei'
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry,
-  Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Points, Shape, SphereGeometry, TubeGeometry,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Color, CylinderGeometry,
+  Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Points, SphereGeometry, TubeGeometry,
   Vector2, Vector3, type Material,
 } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -91,42 +91,6 @@ function ant() {
     add(g, sphere, eye, [1.71, .72, side * .303], [.099, .079, .062])
     add(g, tube([[1.84, .54, side * .19], [2.03, .47, side * .18], [2.09, .46, side * .06]], .056, 20), shell)
   }
-  return g
-}
-
-function coin() {
-  const g = new Group()
-  const brass = surfaceDetail(std('#cba451', .34, .48), '#96703c', 83, .31, .003)
-  const silver = surfaceDetail(std('#b9c3c6', .32, .42), '#75828c', 63, .22, .002)
-  const emboss = std('#e0e2d9', .28, .36)
-  const ring = new LatheGeometry([[.71, 0], [.96, 0], [1, .034], [1, .169], [.971, .218],
-    [.938, .232], [.919, .211], [.738, .211], [.722, .226], [.705, .204]].map(([r, y]) => new Vector2(r, y)), 120)
-  add(g, ring, brass)
-  add(g, new CylinderGeometry(.725, .725, .197, 96), silver, [0, .107, 0])
-  const relief = (outline: [number, number][]) => new ExtrudeGeometry(
-    new Shape(outline.map(([x, y]) => new Vector2(x, y))), { depth: .012, bevelEnabled: false },
-  ).rotateX(-Math.PI / 2)
-  add(g, relief([[-.30, .20], [-.10, .40], [.035, .40], [.035, -.35], [.18, -.35], [.18, -.46],
-    [-.29, -.46], [-.29, -.35], [-.14, -.35], [-.14, .22], [-.27, .11]]), emboss, [-.10, .204, 0])
-  const star = relief(Array.from({ length: 10 }, (_, i) => {
-    const angle = i * Math.PI / 5 + Math.PI / 2, radius = i % 2 ? .026 : .065
-    return [Math.cos(angle) * radius, Math.sin(angle) * radius]
-  }))
-  const goldRelief = std('#e2c073', .38, .39)
-  const reed = new InstancedMesh(new BoxGeometry(.012, .111, .018), goldRelief, 72)
-  const matrix = new Matrix4()
-  let index = 0
-  for (let i = 0; i < 12; i++) {
-    const angle = i * Math.PI / 6
-    add(g, star, goldRelief, [.825 * Math.sin(angle), .211, -.825 * Math.cos(angle)])
-    for (let j = 0; j < 6; j++) {
-      const a = angle + (j - 2.5) * .042
-      matrix.makeRotationY(-a).setPosition(.991 * Math.cos(a), .10, .991 * Math.sin(a))
-      reed.setMatrixAt(index++, matrix)
-    }
-  }
-  g.add(reed)
-  g.userData.measure = 2
   return g
 }
 
@@ -515,9 +479,9 @@ function quark() {
 }
 
 export const microFactories: Record<Exclude<MicroKind, 'planck'>, () => Group> = {
-  ant, coin, sand, hair, redcell, bacterium, virus, dna, atom, nucleus, proton, quark, tardigrade,
+  ant, sand, hair, redcell, bacterium, virus, dna, atom, nucleus, proton, quark, tardigrade,
   helium, xray: () => wavelength('#75d8ff'), gamma: () => wavelength('#e99fff'), uranium,
   electron, neutrino, unification, string: stringLoop,
 }
 /** Subjects measured by their length or diameter (X) rather than their height. */
-export const microHorizontal = new Set<MicroKind>(['ant', 'coin', 'redcell', 'bacterium', 'tardigrade'])
+export const microHorizontal = new Set<MicroKind>(['ant', 'redcell', 'bacterium', 'tardigrade'])
