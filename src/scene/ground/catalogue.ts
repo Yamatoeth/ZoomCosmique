@@ -1,7 +1,7 @@
 import { Box3, Group, InstancedMesh, Material, Mesh, Points, Quaternion, ShaderMaterial, Vector3, type BufferGeometry } from 'three'
 import { EARTH_RADIUS } from '../../core/focus'
 import { objects, type ScaleObject, type GroundKind, type MicroKind } from '../../data/objects'
-import { spacePosition } from '../space/layout'
+import { spacePosition, terrestrialBodies } from '../space/layout'
 import { createPlanet } from '../space/planets'
 import { blendTexture, texturedPlanets } from '../space/planetTextures'
 import { createStar } from '../space/starsources'
@@ -194,8 +194,12 @@ export function buildSubjects(): GroundSubject[] {
     })
     const radius = data.visual === 'saturne' ? .5 * 280e6 / data.sizeMeters : star ? .81 : data.visual === 'terre' ? .5095 : .5
     const bounds = new Box3(new Vector3(-radius, -radius, -radius), new Vector3(radius, radius, radius))
+    // The arc of terrestrial bodies sits in Earth's sky, thousands of kilometres up: kept
+    // hidden until the comparison begins, or the globes cross the top of the frame while
+    // the view leaves the ground.
+    const arc = terrestrialBodies.has(data.visual) && data.visual !== 'terre' ? { appearL: 5.95 } : {}
     subjects.push({ data, logSize: Math.log10(data.sizeMeters), x: position.x, y: position.y, z: position.z,
-      sag: 0, tilt: new Quaternion(), bounds, radius, model, materials: [...materials],
+      sag: 0, tilt: new Quaternion(), bounds, radius, model, materials: [...materials], ...arc,
     })
   }
   return subjects.sort((a, b) => a.logSize - b.logSize)
