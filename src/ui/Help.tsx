@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { GUIDED_TOUR } from './useGuidedTour'
 
 export function Help({ calibration }: { calibration: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -23,7 +24,7 @@ export function Help({ calibration }: { calibration: boolean }) {
         <dt>Scroll, pinch, <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom</dd>
         <dt>Drag</dt><dd>Rotate around the scene</dd>
         {!calibration && <>
-          <dt><kbd>Space</kbd></dt><dd>Start or stop the tour</dd>
+          {GUIDED_TOUR && <><dt><kbd>Space</kbd></dt><dd>Start or stop the tour</dd></>}
           <dt>Click or tap a landmark</dt><dd>Open its profile</dd>
         </>}
         <dt><kbd>Esc</kbd></dt><dd>Close the profile or dialog</dd>

@@ -15,12 +15,15 @@ function route(from: number, index: number): Destination[] {
 
 const ease = (t: number) => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
 
+/** The guided tour is switched off for now (too slow); set to true to bring back the Space key. */
+export const GUIDED_TOUR = false
+
 export function useGuidedTour(enabled: boolean, captions: ReturnType<typeof useNarration>['controls']) {
   const touring = useScaleStore(s => s.touring)
   const revision = useScaleStore(s => s.tourRevision)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || !GUIDED_TOUR) return
     const key = (event: KeyboardEvent) => {
       if (event.key !== ' ' || event.repeat || event.defaultPrevented || document.querySelector('dialog[open]')
         || (event.target instanceof Element && event.target.closest('button, input, select, textarea, a, [role="slider"], [contenteditable]'))) return
