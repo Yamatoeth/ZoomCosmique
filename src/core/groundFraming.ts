@@ -19,7 +19,11 @@ export const dinosaurComparison = (L: number) => smoothstep((L - .95) / .15) * (
  * around Earth is framed together as the view leaves the globe.
  */
 /** An object visited with “Go to object”: its world position (metres), size and weight in the frame. */
-export interface FramedVisit { position: Vector3; sizeMeters: number; weight: number }
+export interface FramedVisit {
+  position: Vector3; sizeMeters: number; weight: number
+  /** During a flight: the world point (metres) the trip left from, which replaces the usual frame. */
+  from?: WorldPoint
+}
 
 export class GroundFrame {
   readonly target = new Vector3()
@@ -87,7 +91,9 @@ export class GroundFrame {
 
   /** Hands the frame over to a visited object, by its weight. */
   private blendVisit(visit: FramedVisit | undefined, focus: WorldPoint, unit: number, halfAngle: number, originalDistance: number) {
-    if (!visit || visit.weight <= 0) return
+    if (!visit) return
+    if (visit.from) this.target.set(visit.from[0] - focus[0], visit.from[1] - focus[1], visit.from[2] - focus[2]).divideScalar(unit)
+    if (visit.weight <= 0) return
     this.center.set(visit.position.x - focus[0], visit.position.y - focus[1], visit.position.z - focus[2]).divideScalar(unit)
     this.target.lerp(this.center, visit.weight)
     const fit = Math.max(originalDistance, visit.sizeMeters * .55 / unit / Math.sin(halfAngle))

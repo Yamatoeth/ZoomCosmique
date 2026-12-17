@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { CAMERA_DISTANCE, clamp, smoothstep } from '../core/scaleMath'
+import { CAMERA_DISTANCE, clamp, smoothDamp, smoothstep } from '../core/scaleMath'
+import { cameraAim } from '../core/cameraAim'
 import { useReducedMotion } from '../core/useReducedMotion'
 import { useScaleStore } from '../state/useScaleStore'
 import { dinosaurComparison, GroundFrame } from '../core/groundFraming'
@@ -9,8 +10,10 @@ import { AzimuthDeclutter } from '../core/declutter'
 import { visitTarget } from '../core/visitTargets'
 import type { GroundSubject } from '../scene/ground/catalogue'
 import { terrestrialComparison } from '../scene/space/layout'
+import { recordMotion } from '../core/motionProbe'
 
 const RAD = Math.PI / 180
+const probeAim = new Vector3()
 type Finger = { x: number; y: number }
 
 function span(pointers: Map<number, Finger>) {
@@ -29,6 +32,9 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
   const smoothAim = useRef({ x: 0, y: 0, z: 0, setback: 0, ready: false })
   const declutter = useRef(new AzimuthDeclutter())
   const visitPoint = useRef(new Vector3())
+  // The tilt the scale imposes (looking down on the planets, rising over the orbits) eases in
+  // on a spring, so a fast zoom never swings the view on a single frame. Dragging stays direct.
+  const tilt = useRef({ value: 0, velocity: 0, ready: false })
   useEffect(() => {
     const state = orbit.current
     const fingers = new Map<number, Finger>()
@@ -123,7 +129,7 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
     let targetX = 0, targetZ = 0
     let az = o.az
     if (subjects) {
-      const { L, focusWorld, selected, visit, visitWeight } = useScaleStore.getState()
+      const { L, focusWorld, selected, visit, visitWeight, flight } = useScaleStore.getState()
       if (camera instanceof PerspectiveCamera) {
         const stage = size.width <= 650 ? document.querySelector('.hud-stage')?.getBoundingClientRect() : null
         const target = stage ? clamp((size.height - stage.top - stage.bottom) / 2, 0, size.height * .29) : 0
@@ -151,6 +157,10 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
       elevation += 48 * RAD * smoothstep((L - 9.5) / 1.3) * (1 - Math.max(0, elevation) / (85 * RAD))
       // Keep the comparison arc open during a full turn around its horizontal plane.
       elevation = Math.max(elevation, 55 * RAD * terrestrialComparison(L))
+      const imposed = elevation - o.el, eased = tilt.current
+      if (!eased.ready || reducedMotion) Object.assign(eased, { value: imposed, velocity: 0, ready: true })
+      else Object.assign(eased, smoothDamp(eased.value, imposed, eased.velocity, .32, 150 * RAD, dt))
+      elevation = o.el + eased.value
       // Shift the optical frame while the metric anchor travels inside Earth.
       // The orbit retains its 50° field and fixed radius about this frame.
       lift = Math.max(0, groundY - .30 - .42 * smoothstep((L - 6.25) / .75))
@@ -159,10 +169,11 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
       setback = 1.7 * (1 - smoothstep((L - .22) / 1.6)) * smoothstep((L + 1.8) / 1.2)
         + 1.05 / portrait * smoothstep((L - 6.25) / .7) * (1 - smoothstep((L - 7.35) / .95))
       // A visited object (« Y aller ») takes over the frame by its weight.
-      const visited = visit && visitWeight > 0 ? visitTarget(visit.id) : null
+      // In flight the aim travels in a straight line from the take-off point to the object.
+      const visited = visit && (visitWeight > 0 || flight) ? visitTarget(visit.id) : null
       const visitPosition = visited?.position(visitPoint.current)
       framing.current.update(subjects, L, focusWorld, size.width / size.height, lift, CAMERA_DISTANCE + setback,
-        visited && visitPosition ? { position: visitPosition, sizeMeters: visited.sizeMeters, weight: visitWeight } : undefined)
+        visited && visitPosition ? { position: visitPosition, sizeMeters: visited.sizeMeters, weight: visitWeight, from: flight?.origin } : undefined)
       targetX = framing.current.target.x
       lift = framing.current.target.y
       targetZ = framing.current.target.z
@@ -173,13 +184,16 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
       const wx = targetX * unit + focusWorld[0], wy = lift * unit + focusWorld[1], wz = targetZ * unit + focusWorld[2]
       if (!aim.ready || reducedMotion) Object.assign(aim, { x: wx, y: wy, z: wz, setback, ready: true })
       else {
-        const follow = -Math.expm1(-3.2 * dt)
+        // A flight's curve is already smooth: follow it exactly instead of trailing behind.
+        const follow = flight ? 1 : -Math.expm1(-3.2 * dt)
         let dx = aim.x - wx, dy = aim.y - wy, dz = aim.z - wz
         const lag = Math.hypot(dx, dy, dz), maxLag = .5 * unit
         if (lag > maxLag) { const k = maxLag / lag; dx *= k; dy *= k; dz *= k }
         aim.x = wx + dx * (1 - follow); aim.y = wy + dy * (1 - follow); aim.z = wz + dz * (1 - follow)
         aim.setback += (setback - aim.setback) * follow
       }
+      cameraAim.point.set(aim.x, aim.y, aim.z)
+      cameraAim.ready = true
       targetX = (aim.x - focusWorld[0]) / unit
       lift = (aim.y - focusWorld[1]) / unit
       targetZ = (aim.z - focusWorld[2]) / unit
@@ -200,6 +214,7 @@ export function ScaleControls({ subjects }: { subjects?: GroundSubject[] }) {
     camera.position.set(targetX + distance*x, lift + distance*y, targetZ + distance*z)
     camera.lookAt(targetX + setback*x, lift + setback*y, targetZ + setback*z)
     camera.updateMatrixWorld()
+    if (import.meta.env.DEV) recordMotion(camera, useScaleStore.getState().L, dt, probeAim.set(targetX + setback*x, lift + setback*y, targetZ + setback*z), useScaleStore.getState().focusWorld)
   }, -1)
   return null
 }

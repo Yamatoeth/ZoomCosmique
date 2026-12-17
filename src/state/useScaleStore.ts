@@ -1,18 +1,26 @@
 import { create } from 'zustand'
 import { Vector3 } from 'three'
 import { focusHeight } from '../core/focus'
-import { clamp, dampScale, MAX_L, MIN_L, smoothstep, type WorldPoint } from '../core/scaleMath'
+import { clamp, FREE_ZOOM, MAX_L, MIN_L, smoothstep, springScale, zoomPath, type WorldPoint, type ZoomPath } from '../core/scaleMath'
+import { cameraAim } from '../core/cameraAim'
 import { visitTarget } from '../core/visitTargets'
 import { objects } from '../data/objects'
 import { m87 } from '../data/blackHoles'
 
-/** Flight to a visited object: zoom out, travel, zoom back in. */
-interface Flight { from: number; peak: number; to: number; elapsed: number; up: number; down: number }
+/**
+ * Flight to a visited object along one continuous zoom-and-pan curve. `origin` is the world
+ * point the camera framed at take-off (metres); the view travels from it to the object.
+ */
+export interface Flight { path: ZoomPath; duration: number; elapsed: number; origin: WorldPoint }
 const visitPoint = new Vector3()
-const easeInOut = (t: number) => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
+const easeSine = (t: number) => (1 - Math.cos(Math.PI * clamp(t, 0, 1))) / 2
+/** Seconds for a path: short hops stay quick, the longest trips last a little over four seconds. */
+export const flightDuration = (length: number) => clamp(1.2 + .11 * length, 1.6, 4.2)
 
 interface ScaleState {
   L: number
+  /** Speed of the scale, in decades per second. */
+  Lv: number
   targetL: number
   focusWorld: WorldPoint
   /** Object whose info card is open. */
@@ -70,6 +78,7 @@ export const zoomCardFollowing = (state: ScaleState) =>
 
 export const useScaleStore = create<ScaleState>((set, get) => ({
   L: 0,
+  Lv: 0,
   targetL: 0,
   focusWorld: [0, focusHeight(0), 0],
   selected: null,
@@ -92,17 +101,17 @@ export const useScaleStore = create<ScaleState>((set, get) => ({
   toggleSmallBodyOrbits: () => set(({ showSmallBodyOrbits }) => ({ showSmallBodyOrbits: !showSmallBodyOrbits })),
   visitTo: (id, attempt = 0) => {
     const target = visitTarget(id)
-    const { L, focusWorld } = get()
+    const { L } = get()
     const position = target?.position(visitPoint)
     // Orbits may still be loading: try again shortly rather than ignoring the request.
     if (target && !position && attempt < 20) { setTimeout(() => get().visitTo(id, attempt + 1), 250); return }
     if (!target || !position) return
-    // Zoom out until both the current view and the object fit, then dive in.
-    const separation = position.distanceTo(new Vector3(...focusWorld))
-    const peak = clamp(Math.max(L, target.scale, Math.log10(Math.max(separation, 1)) + .55), MIN_L, MAX_L)
-    // A few seconds at most, however many decades separate the two.
-    const up = Math.min(3.2, Math.max(.5, (peak - L) / 2.4)), down = Math.min(3, Math.max(.8, (peak - target.scale) / 2))
-    set(({ visit, returnL }) => ({ visit: { id, scale: target.scale }, flight: { from: L, peak, to: target.scale, elapsed: 0, up, down },
+    // Start from what the camera frames now, so a chained visit leaves from the last object.
+    const { focusWorld } = get()
+    const origin = cameraAim.ready ? cameraAim.point.clone() : new Vector3(...focusWorld)
+    const path = zoomPath(L, target.scale, position.distanceTo(origin))
+    const flight: Flight = { path, duration: flightDuration(path.length), elapsed: 0, origin: [origin.x, origin.y, origin.z] }
+    set(({ visit, returnL }) => ({ visit: { id, scale: target.scale }, flight,
       leaving: false, selected: id, followZoom: false, touring: false, sliderJump: false, returnL: visit ? returnL : L }))
   },
   leaveVisit: () => set(({ visit, returnL, targetL }) => visit
@@ -118,7 +127,7 @@ export const useScaleStore = create<ScaleState>((set, get) => ({
   })),
   setTarget: (L, snap = false) => {
     const targetL = clamp(L, MIN_L, MAX_L)
-    set(snap ? { L: targetL, targetL, focusWorld: [0, focusHeight(targetL), 0], followZoom: false, sliderJump: false }
+    set(snap ? { L: targetL, Lv: 0, targetL, focusWorld: [0, focusHeight(targetL), 0], followZoom: false, sliderJump: false }
       : { targetL, followZoom: false, sliderJump: false })
   },
   select: (id, frame = false) => {
@@ -131,11 +140,11 @@ export const useScaleStore = create<ScaleState>((set, get) => ({
     if (zoomCardFollowing(state) && state.selected !== id) set({ selected: id })
   },
   setTouring: (touring) => set(({ L, tourRevision }) =>
-    ({ touring, tourPaused: false, tourIndex: 0, tourRevision: tourRevision + 1, targetL: L, selected: null, followZoom: false, sliderJump: false })),
+    ({ touring, tourPaused: false, tourIndex: 0, tourRevision: tourRevision + 1, targetL: L, Lv: 0, selected: null, followZoom: false, sliderJump: false })),
   toggleTourPause: () => set(({ L, tourPaused, touring }) =>
-    touring ? { tourPaused: !tourPaused, targetL: L } : {}),
+    touring ? { tourPaused: !tourPaused, targetL: L, Lv: 0 } : {}),
   seekTourStop: (tourIndex) => set(({ L, touring, tourRevision }) => touring
-    ? { tourIndex, tourRevision: tourRevision + 1, tourPaused: false, targetL: L, selected: null } : {}),
+    ? { tourIndex, tourRevision: tourRevision + 1, tourPaused: false, targetL: L, Lv: 0, selected: null } : {}),
   advance: (dt) => {
     const state = get()
     // Nothing moves: keep the store quiet so subscribers are not woken every frame.
@@ -143,26 +152,30 @@ export const useScaleStore = create<ScaleState>((set, get) => ({
     let { visit, visitBlend, flight, leaving, targetL } = state
     if (flight) {
       // Scripted scale while flying; any user zoom or tour cancels the flight.
+      // Zoom and travel come from the same point of the curve, so neither ever stops alone.
       flight = { ...flight, elapsed: flight.elapsed + dt }
-      const { from, peak, to, elapsed, up, down } = flight
-      targetL = elapsed < up ? from + (peak - from) * easeInOut(elapsed / up)
-        : peak + (to - peak) * easeInOut(Math.min(1, (elapsed - up) / down))
-      visitBlend = smoothstep(elapsed / (up + down * .45))
-      if (elapsed >= up + down) flight = null
+      const point = flight.path.at(flight.path.length * easeSine(flight.elapsed / flight.duration))
+      targetL = clamp(point.L, MIN_L, MAX_L)
+      visitBlend = point.travelled
+      if (flight.elapsed >= flight.duration) { flight = null; visitBlend = 1 }
     } else if (leaving) {
       visitBlend = Math.max(0, visitBlend - dt / .9)
       if (visitBlend === 0) { visit = null; leaving = false }
     }
-    const L = flight ? dampScale(state.L, targetL, dt * 2.2) : dampScale(state.L, targetL, dt)
+    // In flight the scale sits exactly on the curve: a lagging zoom would make the travel look
+    // several times too fast. The spring takes over afterwards with the curve's last speed.
+    const { L, velocity: Lv } = flight ? { L: targetL, velocity: dt > 0 ? (targetL - state.L) / dt : 0 }
+      : springScale(state.L, state.Lv, targetL, dt, FREE_ZOOM)
     // Zooming far out of a visited object hands the camera back to the usual path.
     if (visit && !flight && !leaving && L > visit.scale + 3.1) { visit = null; visitBlend = 0 }
-    const visitWeight = visit ? visitBlend * (1 - smoothstep((L - visit.scale - 1.5) / 1.5)) : 0
+    // In flight the weight is the share of the trip covered; afterwards, zooming far out fades it.
+    const visitWeight = !visit ? 0 : flight ? visitBlend : visitBlend * (1 - smoothstep((L - visit.scale - 1.5) / 1.5))
     const target = visit ? visitTarget(visit.id) : null
     const position = visitWeight > 1e-3 ? target?.position(visitPoint) : null
     // During a visit the scene is re-centred on the object, so its surroundings keep
     // full double precision even millions of kilometres from the usual focus.
     const focusWorld: WorldPoint = position ? [position.x, position.y, position.z] : [0, focusHeight(L), 0]
-    set({ L, targetL, focusWorld, visit, visitBlend, visitWeight, flight, leaving })
+    set({ L, Lv, targetL, focusWorld, visit, visitBlend, visitWeight, flight, leaving })
   },
 }))
 
