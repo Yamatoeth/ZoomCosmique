@@ -85,6 +85,48 @@ function ScaleReadout({ calibration }: { calibration: boolean }) {
   </section>
 }
 
+/** On touch screens a quick tap on empty scene toggles the controls; picking an object, a tour or a dialog shows them again. */
+function useImmersive(enabled: boolean) {
+  const [immersive, setImmersive] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    let start: { x: number; y: number; t: number; id: number } | null = null
+    let fingers = 0
+    const down = (e: PointerEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return
+      fingers++
+      start = e.pointerType === 'touch' && fingers === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : null
+    }
+    const up = (e: PointerEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return
+      fingers = Math.max(0, fingers - 1)
+      const tap = start && start.id === e.pointerId && e.timeStamp - start.t < 300 && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10
+      start = null
+      if (!tap) return
+      const before = useScaleStore.getState().selected
+      // Let the scene's own click (object picking) run first.
+      window.setTimeout(() => {
+        if (useScaleStore.getState().selected !== before || document.querySelector('dialog[open]')) return
+        setImmersive(value => !value)
+      }, 60)
+    }
+    const cancel = () => { fingers = 0; start = null }
+    const show = useScaleStore.subscribe((state, previous) => {
+      if ((state.selected && state.selected !== previous.selected) || (state.touring && !previous.touring)) setImmersive(false)
+    })
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    return () => {
+      show()
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+    }
+  }, [enabled])
+  return immersive
+}
+
 function TourControls() {
   const index = useScaleStore(s => s.tourIndex)
   const paused = useScaleStore(s => s.tourPaused)
@@ -126,16 +168,36 @@ export function Hud({ calibration, skipIntro = false }: { calibration: boolean; 
   const touring = useScaleStore(s => s.touring)
   const narration = useNarration(!calibration)
   useGuidedTour(!calibration, narration.controls)
+  const immersive = useImmersive(!calibration)
+  // Phones fold the controls behind a menu button; wider screens always show them.
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
+    const outside = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.hud-header')) setMenuOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    window.addEventListener('pointerdown', outside)
+    return () => { window.removeEventListener('keydown', close); window.removeEventListener('pointerdown', outside) }
+  }, [menuOpen])
+  useEffect(() => { if (immersive) setMenuOpen(false) }, [immersive])
 
-  return <div className="hud">
+  return <div className={immersive ? 'hud immersive' : 'hud'}>
     <header className="hud-header" data-hud-block>
       <div className="hud-identity">
         <div className="brand"><span aria-hidden="true" className="brand-mark" /><h1>Tiny to Cosmic</h1></div>
         {!calibration && <div className="world-indicator" role="status"><span key={worldName}>
           <i aria-hidden="true" style={{ backgroundColor: world.color }} />{worldName}
         </span></div>}
+        <button type="button" className="mode menu-toggle" aria-expanded={menuOpen} aria-controls="hud-controls"
+          aria-label={menuOpen ? 'Close menu' : 'Menu'} onClick={() => setMenuOpen(open => !open)}>
+          <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
+        </button>
       </div>
-      <nav aria-label="Controls">
+      {/* A choice in the menu opens its dialog and folds the menu away. */}
+      <nav id="hud-controls" aria-label="Controls" className={menuOpen ? 'open' : undefined}
+        onClick={event => { if (event.target instanceof Element && event.target.closest('button, a') && !event.target.closest('dialog')) setMenuOpen(false) }}>
         {!calibration && <Catalogue />}
         {!calibration && <Layers />}
         {!calibration && <SoundToggle narration={narration} />}

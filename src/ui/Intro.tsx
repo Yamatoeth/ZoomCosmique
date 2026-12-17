@@ -29,7 +29,7 @@ export function Intro() {
   return <section className="intro" data-hud-block aria-labelledby="intro-title">
     <h2 id="intro-title">Explore<br /> the universe</h2>
     <p>Start beside a hiker, then zoom out to the planets, the stars and the farthest galaxies.
-      <span className="desktop"> Scroll to zoom and drag to rotate.</span><span className="touch"> Pinch to zoom and drag to rotate.</span></p>
+      <span className="desktop"> Scroll to zoom and drag to rotate.</span><span className="touch"> Pinch to zoom, drag to rotate, tap the scene to hide the controls.</span></p>
     <div className="intro-actions">
       <button type="button" className="mode" onClick={() => jump('voielactee')}>Fly to the Milky Way</button>
     </div>

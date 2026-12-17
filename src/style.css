@@ -58,7 +58,7 @@ a { color: var(--accent); }
 .hud {
   position: absolute; inset: 0; z-index: 2; display: grid;
   grid-template: "header" auto "status" auto "stage" minmax(0, 1fr) "captions" auto "footer" auto / minmax(0, 1fr);
-  padding: max(var(--space-2), env(safe-area-inset-top)) var(--gutter) max(var(--space-3), env(safe-area-inset-bottom));
+  padding: max(var(--space-2), env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
   pointer-events: none;
 }
 .hud-header {
@@ -86,6 +86,7 @@ h1 { font-size: clamp(17px, 2vw, 22px); letter-spacing: -.02em; font-weight: 600
 .mode:hover, .mode[aria-pressed="true"] { background: var(--hover); border-color: var(--accent); }
 .mode:disabled { opacity: .5; cursor: default; }
 .mode.icon-button { width: var(--target); padding: 0; font-size: 19px; }
+.menu-toggle { display: none; }
 .hud-header nav > .mode { background: transparent; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Buttons inside a panel sit on its glass already. */
 :where(.intro, .info-card, .readout, .tour-controls, .time-controls, .visit-bar, dialog) .mode { background: var(--glass-soft); backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -391,37 +392,45 @@ kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; }
   .world-indicator { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 650px) {
-  .hud { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto auto; grid-template-areas: "header" "status" "stage" "welcome" "info" "captions" "navigator" "footer"; }
+  .hud { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; grid-template-areas: "header" "status" "stage" "welcome" "info" "navigator" "footer"; }
   .intro { grid-area: welcome; width: 100%; padding: 10px 12px 0; }
   .intro h2 { font-size: clamp(21px, 6vw, 26px); margin-bottom: 3px; }
   .intro h2 br { display: none; }
   .intro-actions { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); margin-top: 6px; }
   .intro-actions .mode { min-width: 0; font-size: 12px; line-height: 1.2; padding-inline: var(--space-2); }
   .scale-slider {
+    /* On phones the ruler alone floats over the scene: no panel, no names, no landmark menu. */
     grid-area: navigator; justify-self: stretch; width: auto; height: auto; container: none;
-    display: grid; grid-template: "track track" 44px "stops select" 44px / minmax(0, 1fr) auto;
-    align-items: stretch; padding: 0 var(--space-2); margin: var(--space-1) 0;
-    border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    display: grid; grid-template: "track" 48px / minmax(0, 1fr);
+    align-items: stretch; padding: 0 var(--space-2); margin: 0 0 var(--space-1);
+    filter: drop-shadow(0 1px 2px #000c) drop-shadow(0 0 10px #0007);
   }
+  .slider-landmarks, .slider-compact { display: none; }
   .slider-input { grid-area: track; position: relative; inset: auto; width: auto; margin: 0 12px; cursor: ew-resize; }
-  .slider-rail { inset: 20px 0 auto; width: auto; height: 4px; }
+  .slider-rail { inset: 22px 0 auto; width: auto; height: 4px; box-shadow: none; }
   .slider-thumb, .slider-tick { left: calc(100% - var(--slider-position)); right: auto; }
-  .slider-thumb { top: 22px; transform: translate(-50%, -50%); }
-  .slider-tick { top: 25px; width: 1px; height: 4px; }
-  .slider-tick.major { width: 1px; height: 7px; }
-  .slider-landmarks { grid-area: stops; inset: auto; width: auto; position: static; display: flex; flex-direction: row-reverse; justify-content: space-between; }
-  .landmark.landmark-key { position: static; display: block; width: auto; min-width: 44px; padding-inline: 3px; }
-  .landmark:not(.landmark-key), .landmark-dot { display: none; }
-  .landmark-name {
-    position: static; width: auto; max-width: none; border: 0; padding: 0; background: none;
-    transform: none; box-shadow: none; color: var(--ink); font-size: 11px; white-space: nowrap;
-  }
-  .landmark.shown .landmark-name { color: var(--accent); }
-  .slider-compact { display: block; grid-area: select; width: 51px; padding-inline: 3px; margin-bottom: 3px; }
+  .slider-thumb { top: 24px; width: 20px; height: 20px; transform: translate(-50%, -50%); }
+  .slider-tick { top: 29px; width: 1px; height: 4px; background: #ffffff8c; }
+  .slider-tick.major { width: 1px; height: 7px; background: #ffffffd9; }
   .ground-tag.deep-tag { max-width: min(225px, calc(100vw - 170px)); flex-wrap: wrap; gap: 2px var(--space-2); align-content: center; }
   .deep-tag small { white-space: normal; }
   .hud-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2) var(--space-1) var(--space-1); }
-  .hud-identity { justify-content: space-between; padding-inline: var(--space-2); }
+  .hud-identity { justify-content: flex-start; gap: var(--space-3); padding-inline: var(--space-2) 0; }
+  .hud-identity { flex-wrap: nowrap; }
+  .hud-identity .world-indicator { margin-left: auto; min-width: 0; }
+  .world-indicator span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Phones keep only the title, the world and a menu button; the controls fold out below. */
+  .menu-toggle { display: inline-flex; flex: none; padding: 0; font-size: 18px; text-shadow: none; }
+  .menu-toggle[aria-expanded="true"] { border-color: var(--accent); }
+  .hud-header nav {
+    max-height: 0; padding-block: 0; border-color: transparent; opacity: 0; visibility: hidden; overflow: hidden;
+    transition: max-height var(--soft), opacity var(--soft), visibility var(--soft), padding var(--soft);
+  }
+  .hud-header nav.open { max-height: 60px; padding-block: 3px; border-color: var(--line); opacity: 1; visibility: visible; }
+  /* Dialogs live inside the menu; they must show even once it has folded. */
+  .hud-header nav dialog { visibility: visible; }
+  /* Nothing else on screen but the scale ruler: no welcome card, no readout. */
+  .intro, .readout { display: none; }
   .brand-mark { width: 18px; height: 18px; }
   .brand-mark::after { inset: 6px; }
   .hud-header nav { justify-content: space-between; gap: 0; }
@@ -455,8 +464,7 @@ kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; }
   .info-photo figcaption { margin-inline: var(--space-3); }
   .info-photo img { height: min(24dvh, 180px); }
   @keyframes drawer-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .hud-footer { gap: var(--space-2); }
-  .readout { padding: var(--space-2) var(--space-3); }
+  .hud-footer { gap: var(--space-2); padding-top: var(--space-1); }
   .hud-footer:has(.tour-controls) .readout { flex: 0 0 40%; min-width: 0; padding-inline: var(--space-2); }
   .hud-footer:has(.tour-controls) .comparison { font-size: 11px; }
   .hud-footer:has(.tour-controls) .scale-bar em { white-space: normal; }
@@ -466,16 +474,17 @@ kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; }
   .chapter-name { display: none; }
   .tour-actions { flex-wrap: wrap; justify-content: space-between; }
   .tour-stop { flex-basis: 100%; }
-  .subtitles p { font-size: 13px; }
+  /* Narration floats at the bottom of the scene instead of taking its own row. */
+  .subtitles { grid-area: stage; align-self: end; padding: 0 0 var(--space-2); }
+  .subtitles p { font-size: 13px; padding: var(--space-2) var(--space-3); }
 }
+/* Immersive mode (touch): a tap on the scene fades the controls; narration stays. */
+:where(.hud > *) { transition: opacity var(--soft), visibility var(--soft); }
+.hud.immersive > :not(.subtitles, .hud-stage), .hud.immersive .survey-legend { opacity: 0; visibility: hidden; }
 @media (max-height: 520px) {
   .readout { padding: 6px 9px; }
   .scale-value { font-size: 20px; }
   .scale-bar { margin-top: var(--space-1); }
-}
-@media (max-width: 650px) and (max-height: 540px) {
-  .scale-slider { grid-template-rows: 44px; grid-template-areas: "track select"; }
-  .slider-landmarks { display: none; }
 }
 @media (max-width: 360px) {
   .hud-header > nav .mode { padding-inline: 4px; gap: 4px; }

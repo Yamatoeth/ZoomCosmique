@@ -2,3 +2,15 @@ node_modules/
 dist/
 data-raw/
 *.tsbuildinfo
+
+# Promo media (videos and audio, too large for the repository)
+promo/
+
+# Local environment and tooling
+.env
+.env*.local
+.vercel/
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db

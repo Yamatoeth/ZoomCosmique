@@ -12,8 +12,9 @@ export function hudBlocks(frame: number) {
   if (frame !== lastFrame) {
     lastFrame = frame
     blocks = []
+    const immersive = document.querySelector('.hud.immersive') !== null
     for (const element of document.querySelectorAll<HTMLElement>('[data-hud-block]')) {
-      if (element.classList.contains('landmark-name') && getComputedStyle(element).visibility !== 'visible') continue
+      if ((immersive || element.classList.contains('landmark-name')) && getComputedStyle(element).visibility !== 'visible') continue
       const rect = element.getBoundingClientRect()
       if (rect.width && rect.height) blocks.push(rect)
     }
